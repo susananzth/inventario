@@ -23,5 +23,9 @@ class AppServiceProvider extends ServiceProvider
             \App\Modules\Sales\Domain\Events\SaleCreated::class,
             \App\Modules\Inventory\Application\Listeners\DecrementStockFromSaleListener::class
         );
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Modules\Sales\Domain\Events\SaleReturned::class,
+            \App\Modules\Inventory\Application\Listeners\IncrementStockFromReturnListener::class
+        );
     }
 }

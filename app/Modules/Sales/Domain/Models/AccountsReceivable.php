@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Sales\Domain\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+final class AccountsReceivable extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'sale_id',
+        'customer_id',
+        'total_amount',
+        'paid_amount',
+        'due_date',
+        'status',
+    ];
+
+    protected $casts = [
+        'total_amount' => 'decimal:2',
+        'paid_amount' => 'decimal:2',
+        'due_date' => 'date',
+    ];
+
+    public function sale(): BelongsTo
+    {
+        return $this->belongsTo(Sale::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(AccountPayment::class, 'accounts_receivable_id');
+    }
+}

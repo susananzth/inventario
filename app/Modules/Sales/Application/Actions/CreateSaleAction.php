@@ -18,13 +18,15 @@ final class CreateSaleAction
             throw ValidationException::withMessages(['items' => 'La venta debe contener al menos un producto.']);
         }
 
-        if (empty($data->payments)) {
+        if (empty($data->payments) && $data->payment_condition !== 'credito') {
             throw ValidationException::withMessages(['payments' => 'Debe registrar al menos un método de pago.']);
         }
 
-        $paymentsTotal = collect($data->payments)->sum('amount');
-        if (round($paymentsTotal, 2) < round($data->total, 2)) {
-            throw ValidationException::withMessages(['payment' => 'El monto pagado es insuficiente.']);
+        if ($data->payment_condition !== 'credito') {
+            $paymentsTotal = collect($data->payments)->sum('amount');
+            if (round($paymentsTotal, 2) < round($data->total, 2)) {
+                throw ValidationException::withMessages(['payment' => 'El monto pagado es insuficiente.']);
+            }
         }
 
         return DB::transaction(function () use ($data) {
@@ -59,6 +61,10 @@ final class CreateSaleAction
             }
 
             SaleCreated::dispatch($sale);
+
+            if ($sale->payment_condition === 'credito') {
+                app(\App\Modules\Sales\Application\Actions\CreateAccountReceivableAction::class)->execute($sale);
+            }
 
             return $sale;
         });

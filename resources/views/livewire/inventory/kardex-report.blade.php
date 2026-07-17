@@ -18,6 +18,7 @@
             <option value="disponible">Stock Disponible</option>
             <option value="danado">Stock Dañado / Merma</option>
             <option value="en_transito">Consolidado en Tránsito</option>
+            <option value="en_evaluacion">En Evaluación (Cuarentena)</option>
         </select>
         <!-- Extensions for Branch and Variant filters could go here -->
     </div>

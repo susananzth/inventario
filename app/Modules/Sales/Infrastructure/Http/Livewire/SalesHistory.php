@@ -14,6 +14,11 @@ final class SalesHistory extends Component
 {
     use HasDatatable;
 
+    public bool $showReturnModal = false;
+    public ?Sale $selectedSale = null;
+    public array $returnItems = []; // [sale_item_id => ['qty' => 0, 'condition' => 'en_evaluacion']]
+    public string $returnReason = '';
+
     public function mount(): void
     {
         if (!auth()->user()?->hasPermissionTo('sales.history.view')) {
@@ -21,6 +26,57 @@ final class SalesHistory extends Component
         }
         $this->sortColumn = 'created_at';
         $this->sortDirection = 'desc';
+    }
+
+    public function openReturnModal(int $saleId): void
+    {
+        $this->selectedSale = Sale::with('items.variant.product')->findOrFail($saleId);
+        $this->returnItems = [];
+        foreach ($this->selectedSale->items as $item) {
+            $this->returnItems[$item->id] = [
+                'qty' => 0,
+                'max' => $item->quantity, // Simplified max, ideal is quantity - already returned
+                'condition' => 'en_evaluacion',
+            ];
+        }
+        $this->showReturnModal = true;
+    }
+
+    public function processReturn(\App\Modules\Sales\Application\Actions\ProcessSaleReturnAction $action): void
+    {
+        $this->validate([
+            'returnReason' => 'required|string|min:3',
+        ]);
+
+        $itemsToReturn = [];
+        foreach ($this->returnItems as $itemId => $data) {
+            if ((float) $data['qty'] > 0) {
+                $itemsToReturn[] = new \App\Modules\Sales\Application\DTOs\SaleReturnItemData(
+                    sale_item_id: $itemId,
+                    quantity: (float) $data['qty'],
+                    inventory_condition: $data['condition']
+                );
+            }
+        }
+
+        if (empty($itemsToReturn)) {
+            $this->addError('returnItems', 'Debe seleccionar al menos un producto y cantidad para devolver.');
+            return;
+        }
+
+        try {
+            $action->execute(new \App\Modules\Sales\Application\DTOs\SaleReturnData(
+                sale_id: $this->selectedSale->id,
+                user_id: auth()->id(),
+                reason: $this->returnReason,
+                items: $itemsToReturn
+            ));
+            
+            session()->flash('success', 'Devolución procesada correctamente y notificada al almacén.');
+            $this->showReturnModal = false;
+        } catch (\Exception $e) {
+            $this->addError('returnItems', $e->getMessage());
+        }
     }
 
     public function render()

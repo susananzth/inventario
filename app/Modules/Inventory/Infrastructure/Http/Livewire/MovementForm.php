@@ -35,7 +35,7 @@ final class MovementForm extends Component
             'type' => ['required', 'in:in,out'],
             'branch_id' => ['required', 'exists:branches,id'],
             'variant_id' => ['required', 'exists:variants,id'],
-            'status' => ['required', 'in:disponible,danado'],
+            'status' => ['required', 'in:disponible,danado,en_evaluacion'],
             'quantity' => ['required', 'numeric', 'min:0.0001'],
             'reason' => ['required', 'string', 'max:255'],
         ];

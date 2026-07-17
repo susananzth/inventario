@@ -20,6 +20,7 @@
                     <select wire:model="status" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand sm:text-sm px-3 py-2 border">
                         <option value="disponible">Vendible / Disponible</option>
                         <option value="danado">Dañado / Merma / No Vendible</option>
+                        <option value="en_evaluacion">En Evaluación (Cuarentena)</option>
                     </select>
                 </div>
             </div>

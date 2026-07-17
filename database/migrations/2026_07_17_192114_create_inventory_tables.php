@@ -29,7 +29,7 @@ return new class extends Migration
             $table->enum('type', ['in', 'out']);
             $table->decimal('quantity', 14, 4);
             $table->decimal('cost', 14, 4)->default(0); // Cost per unit at the time of movement
-            $table->enum('status', ['disponible', 'danado', 'en_transito'])->default('disponible');
+            $table->enum('status', ['disponible', 'danado', 'en_transito', 'en_evaluacion'])->default('disponible');
             $table->string('reason');
             
             $table->nullableMorphs('reference');
