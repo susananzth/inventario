@@ -46,6 +46,7 @@ final class CreateSaleAction
             foreach ($data->items as $item) {
                 $sale->items()->create([
                     'variant_id' => $item->variant_id,
+                    'combo_id' => $item->combo_id,
                     'quantity' => $item->quantity,
                     'unit_price' => $item->unit_price,
                     'subtotal' => $item->subtotal,

@@ -20,18 +20,43 @@ final class IncrementStockFromReturnListener
         $branchId = $saleReturn->sale->branch_id;
 
         foreach ($saleReturn->items as $returnItem) {
-            $this->registerMovementAction->execute(new MovementData(
-                branch_id: $branchId,
-                variant_id: $returnItem->saleItem->variant_id,
-                batch_id: null,
-                user_id: $saleReturn->user_id,
-                type: 'in', // Returning is entering stock back
-                quantity: (float) $returnItem->quantity,
-                cost: 0.0, // Reverted at 0 or original cost if stored
-                status: $returnItem->inventory_condition, // disponible, danado, o en_evaluacion
-                reason: "Devolución en Venta N° {$saleReturn->sale_id} - Motivo: {$saleReturn->reason}",
-                reference: $returnItem
-            ));
+            $saleItem = $returnItem->saleItem;
+            
+            // Si es un combo, se devuelve proporcionalmente
+            if ($saleItem->combo_id) {
+                // Recuperar sub-variantes
+                $combo = \App\Modules\Promotions\Domain\Models\Combo::with('items')->find($saleItem->combo_id);
+                if ($combo) {
+                    foreach ($combo->items as $comboItem) {
+                        $this->registerMovementAction->execute(new MovementData(
+                            branch_id: $branchId,
+                            variant_id: $comboItem->variant_id,
+                            batch_id: null,
+                            user_id: $saleReturn->user_id,
+                            type: 'in',
+                            quantity: (float) ($returnItem->quantity * $comboItem->quantity),
+                            cost: 0.0,
+                            status: $returnItem->inventory_condition,
+                            reason: "Devolución Combo (Venta N° {$saleReturn->sale_id})",
+                            reference: $returnItem
+                        ));
+                    }
+                }
+            } else {
+                // Variantes individuales
+                $this->registerMovementAction->execute(new MovementData(
+                    branch_id: $branchId,
+                    variant_id: $saleItem->variant_id,
+                    batch_id: null,
+                    user_id: $saleReturn->user_id,
+                    type: 'in',
+                    quantity: (float) $returnItem->quantity,
+                    cost: 0.0,
+                    status: $returnItem->inventory_condition,
+                    reason: "Devolución en Venta N° {$saleReturn->sale_id} - Motivo: {$saleReturn->reason}",
+                    reference: $returnItem
+                ));
+            }
         }
     }
 }

@@ -16,6 +16,7 @@ final class SaleItem extends Model
     protected $fillable = [
         'sale_id',
         'variant_id',
+        'combo_id',
         'quantity',
         'unit_price',
         'subtotal',

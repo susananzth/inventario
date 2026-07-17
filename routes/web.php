@@ -15,3 +15,4 @@ require __DIR__ . '/modules/company-web.php';
 require __DIR__ . '/modules/catalog-web.php';
 require __DIR__ . '/modules/inventory-web.php';
 require __DIR__ . '/modules/sales-web.php';
+require __DIR__ . '/modules/promotions-web.php';

@@ -20,18 +20,38 @@ final class DecrementStockFromSaleListener
         $sale = $event->sale;
 
         foreach ($sale->items as $item) {
-            $this->registerMovementAction->execute(new MovementData(
-                branch_id: $sale->branch_id,
-                variant_id: $item->variant_id,
-                batch_id: null, // Basic MVP: PEPS batch deduction happens inside Inventory engine if configured. Here we send null.
-                user_id: $sale->user_id,
-                type: 'out',
-                quantity: (float) $item->quantity, // Ensure cast as action requires float
-                cost: 0.0, // Should use PEPS/Average cost logic depending on config inside action. 
-                status: 'disponible',
-                reason: "Venta N° {$sale->id}",
-                reference: $item
-            ));
+            if ($item->combo_id) {
+                $combo = \App\Modules\Promotions\Domain\Models\Combo::with('items')->find($item->combo_id);
+                if ($combo) {
+                    foreach ($combo->items as $comboItem) {
+                        $this->registerMovementAction->execute(new MovementData(
+                            branch_id: $sale->branch_id,
+                            variant_id: $comboItem->variant_id,
+                            batch_id: null,
+                            user_id: $sale->user_id,
+                            type: 'out',
+                            quantity: (float) ($item->quantity * $comboItem->quantity),
+                            cost: 0.0,
+                            status: 'disponible',
+                            reason: "Venta Combo N° {$sale->id}",
+                            reference: $item
+                        ));
+                    }
+                }
+            } else {
+                $this->registerMovementAction->execute(new MovementData(
+                    branch_id: $sale->branch_id,
+                    variant_id: $item->variant_id,
+                    batch_id: null, 
+                    user_id: $sale->user_id,
+                    type: 'out',
+                    quantity: (float) $item->quantity, 
+                    cost: 0.0, 
+                    status: 'disponible',
+                    reason: "Venta N° {$sale->id}",
+                    reference: $item
+                ));
+            }
         }
     }
 }

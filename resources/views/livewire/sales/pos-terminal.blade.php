@@ -44,12 +44,21 @@
                 @endif
 
                 <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
-                    @forelse($this->catalog as $variant)
-                        <button wire:click="addToCart({{ $variant->id }}, '{{ addslashes($variant->product->name) }}', 10.00)" class="bg-surface-elevated hover:bg-surface-muted transition-colors border border-border rounded-xl p-4 text-left shadow-sm flex flex-col gap-2 focus:ring-4 focus:ring-brand focus:outline-none">
-                            <span class="text-xs font-mono bg-surface text-text-muted px-2 py-1 rounded w-fit">{{ $variant->sku }}</span>
-                            <span class="text-lg font-bold text-text leading-tight">{{ \Illuminate\Support\Str::limit($variant->product->name, 40) }}</span>
-                            <!-- MVP MVP Note: Dynamic prices would exist on Variant or catalog, hardcoded to 10.00 to show math functionality -->
-                            <span class="text-xl font-black text-brand mt-auto">$10.00</span>
+                    @forelse($this->catalog as $item)
+                        @php 
+                            $isCombo = $item instanceof \App\Modules\Promotions\Domain\Models\Combo;
+                            $id = $item->id;
+                            $name = $isCombo ? $item->name : $item->product->name;
+                            $sku = $item->sku;
+                            // MVP: Hardcode unit price to 10.00 for variants if no price table yet, Combos have their own price
+                            $price = $isCombo ? (float) $item->price : 10.00;
+                            $type = $isCombo ? 'combo' : 'variant';
+                        @endphp
+                        <button wire:click="addToCart({{ $id }}, '{{ addslashes($name) }}', {{ $price }}, '{{ $type }}')" class="bg-surface-elevated hover:bg-surface-muted transition-colors border {{ $isCombo ? 'border-brand' : 'border-border' }} rounded-xl p-4 text-left shadow-sm flex flex-col gap-2 focus:ring-4 focus:ring-brand focus:outline-none relative overflow-hidden">
+                            @if($isCombo) <span class="absolute top-0 right-0 bg-brand text-white text-[10px] font-bold px-2 py-0.5 rounded-bl-lg">COMBO</span> @endif
+                            <span class="text-xs font-mono bg-surface text-text-muted px-2 py-1 rounded w-fit">{{ $sku }}</span>
+                            <span class="text-lg font-bold text-text leading-tight">{{ \Illuminate\Support\Str::limit($name, 40) }}</span>
+                            <span class="text-xl font-black {{ $isCombo ? 'text-brand' : 'text-text' }} mt-auto">${{ number_format($price, 2) }}</span>
                         </button>
                     @empty
                         <div class="col-span-full py-12 text-center text-text-muted text-lg">
@@ -83,12 +92,34 @@
                     @endforelse
                 </div>
 
+                <!-- Coupon Input -->
+                <div class="px-4 py-3 bg-surface border-y border-border">
+                    <label class="block text-xs font-bold text-text mb-1 uppercase tracking-wider">Cupón de Descuento</label>
+                    <div class="flex gap-2">
+                        <input type="text" wire:model.defer="couponCode" placeholder="Código" class="flex-1 rounded-lg border-border shadow-sm focus:border-brand px-3 py-2 text-sm border uppercase">
+                        <button wire:click="applyCoupon" class="bg-gray-800 text-white rounded-lg px-4 py-2 text-sm font-bold hover:bg-gray-700">Aplicar</button>
+                    </div>
+                    @error('coupon') <span class="text-danger text-xs mt-1 block">{{ $message }}</span> @enderror
+                    @if($appliedCoupon)
+                        <div class="mt-2 flex items-center justify-between bg-success-soft text-success text-xs px-3 py-1.5 rounded-lg border border-success/30 font-bold">
+                            <span>Cupón Aplicado: {{ $appliedCoupon }}</span>
+                            <button wire:click="removeCoupon" class="text-danger hover:text-danger/80">Quitar</button>
+                        </div>
+                    @endif
+                </div>
+
                 <!-- Totals and Action -->
-                <div class="bg-surface-muted border-t border-border p-6 flex flex-col gap-2">
+                <div class="bg-surface-muted border-b border-border p-6 flex flex-col gap-2">
                     <div class="flex justify-between text-text-muted text-base">
                         <span>Subtotal</span>
                         <span>${{ number_format($subtotal, 2) }}</span>
                     </div>
+                    @if($discount > 0)
+                    <div class="flex justify-between text-text-muted text-base text-success font-bold">
+                        <span>Descuentos</span>
+                        <span>-${{ number_format($discount, 2) }}</span>
+                    </div>
+                    @endif
                     <div class="flex justify-between text-text-muted text-base">
                         <span>Impuestos</span>
                         <span>${{ number_format($taxAmount, 2) }}</span>
