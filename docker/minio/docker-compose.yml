@@ -47,7 +47,7 @@ networks:
   # Red creada por el stack principal (make up). Este stack solo se une a ella.
   inventario_network:
     external: true
-    name: pyme_inventario_network
+    name: inventario_inventario_network
 
 volumes:
   minio_data:

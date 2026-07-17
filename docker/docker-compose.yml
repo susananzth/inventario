@@ -64,7 +64,7 @@ services:
       target: web_prod
     container_name: inventario_web
     ports:
-      - "127.0.0.1:8000:80"
+      - "127.0.0.1:8001:80"
     networks:
       - inventario_network
     depends_on:

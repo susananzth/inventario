@@ -18,7 +18,7 @@ COMPOSE = docker compose --project-directory . -f docker/docker-compose.yml -f d
 # Se une a la red del stack principal como externa, así que el orden es:
 # "make up" primero (crea la red), después "make minio-up". Un "make down"
 # con MinIO encendido avisará que no puede borrar la red — es inofensivo.
-COMPOSE_MINIO = docker compose --project-directory docker/minio -p lara-sport-minio -f docker/minio/docker-compose.yml
+COMPOSE_MINIO = docker compose --project-directory docker/minio -p inventario-minio -f docker/minio/docker-compose.yml
 
 .PHONY: up down build restart logs shell shell-queue artisan fresh ps test test-filter minio-up minio-down minio-bucket
 
