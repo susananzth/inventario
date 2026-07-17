@@ -1,0 +1,117 @@
+# =====================================================================
+# Inventario — docker-compose de PRODUCCIÓN
+# La base de datos es DEDICADA a este proyecto (no compartida como en
+# recetas anteriores). No se exponen puertos de db/redis al host.
+# =====================================================================
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: app_prod
+    container_name: inventario_app
+    networks:
+      - inventario_network
+    env_file:
+      - .env
+    volumes:
+      - storage_data:/var/www/html/storage/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: always
+
+  queue:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: queue_prod
+    container_name: inventario_queue
+    networks:
+      - inventario_network
+    env_file:
+      - .env
+    volumes:
+      - storage_data:/var/www/html/storage/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: always
+
+  scheduler:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: scheduler_prod
+    container_name: inventario_scheduler
+    networks:
+      - inventario_network
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: always
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: web_prod
+    container_name: inventario_web
+    ports:
+      - "127.0.0.1:8000:80"
+    networks:
+      - inventario_network
+    depends_on:
+      - app
+    restart: always
+
+  db:
+    image: mysql:8.4
+    container_name: inventario_db
+    networks:
+      - inventario_network
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+    # Sin "ports:" a propósito: la BD solo se accede dentro de la red interna de Docker.
+
+  redis:
+    image: redis:7-alpine
+    container_name: inventario_redis
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}", "--appendonly", "yes"]
+    networks:
+      - inventario_network
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+    # Sin "ports:" a propósito.
+
+networks:
+  inventario_network:
+    driver: bridge
+
+volumes:
+  db_data:
+  redis_data:
+  storage_data:
