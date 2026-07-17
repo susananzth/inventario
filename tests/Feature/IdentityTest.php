@@ -20,6 +20,10 @@ use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
 
+beforeEach(function () {
+    \App\Modules\Identity\Application\PermissionResolver::clearAllCache();
+});
+
 test('permissions seeder scans and seeds permissions correctly', function () {
     $this->seed(PermissionsSeeder::class);
 

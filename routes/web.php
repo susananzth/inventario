@@ -11,3 +11,5 @@ Route::get('/', function () {
 
 // Registrar rutas modulares
 require __DIR__ . '/modules/identity-web.php';
+require __DIR__ . '/modules/company-web.php';
+require __DIR__ . '/modules/catalog-web.php';

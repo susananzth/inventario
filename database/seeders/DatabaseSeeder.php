@@ -21,6 +21,14 @@ final class DatabaseSeeder extends Seeder
             RolesSeeder::class,
         ]);
 
+        \App\Modules\Company\Domain\Models\Company::updateOrCreate(
+            ['id' => 1],
+            [
+                'name' => 'InvexPyme Default Company',
+                'base_currency' => 'USD',
+            ]
+        );
+
         $adminRole = Role::where('slug', 'administrador')->first();
 
         User::updateOrCreate(
