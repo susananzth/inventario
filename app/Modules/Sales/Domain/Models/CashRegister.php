@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Sales\Domain\Models;
+
+use App\Modules\Company\Domain\Models\Branch;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+final class CashRegister extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'branch_id',
+        'name',
+        'is_active',
+    ];
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+}

@@ -35,4 +35,9 @@ final class Branch extends Model
     {
         return $this->belongsToMany(User::class, 'branch_user')->withTimestamps();
     }
+
+    public function sales(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(\App\Modules\Sales\Domain\Models\Sale::class);
+    }
 }

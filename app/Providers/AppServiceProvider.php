@@ -19,6 +19,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        \Illuminate\Support\Facades\Event::listen(
+            \App\Modules\Sales\Domain\Events\SaleCreated::class,
+            \App\Modules\Inventory\Application\Listeners\DecrementStockFromSaleListener::class
+        );
     }
 }
