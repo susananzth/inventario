@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Inventory\Domain\Models;
+
+use App\Modules\Catalog\Domain\Models\Variant;
+use App\Modules\Company\Domain\Models\Branch;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+final class StockAlert extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'branch_id',
+        'variant_id',
+        'min_stock',
+        'max_stock',
+    ];
+
+    protected $casts = [
+        'min_stock' => 'decimal:2',
+        'max_stock' => 'decimal:2',
+    ];
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
+    }
+
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(Variant::class);
+    }
+}

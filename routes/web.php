@@ -13,3 +13,4 @@ Route::get('/', function () {
 require __DIR__ . '/modules/identity-web.php';
 require __DIR__ . '/modules/company-web.php';
 require __DIR__ . '/modules/catalog-web.php';
+require __DIR__ . '/modules/inventory-web.php';
