@@ -13,6 +13,7 @@
             ['label' => 'Caja / Cajero'],
             ['label' => 'Condición'],
             ['label' => 'Total', 'sort' => 'total'],
+            ['label' => 'SUNAT'],
             ['label' => 'Estado']
         ]"
         :sortColumn="$sortColumn"
@@ -40,6 +41,28 @@
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-brand">
                     ${{ number_format($sale->total, 2) }}
                 </td>
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-center">
+                    @if($sale->fiscal_status === 'emitido')
+                        <span class="inline-flex rounded-full bg-success-soft px-2 py-1 text-xs font-semibold text-success border border-success/20">
+                            {{ $sale->fiscal_document_number }}
+                        </span>
+                    @elseif($sale->fiscal_status === 'pendiente_emision')
+                        <span class="inline-flex rounded-full bg-warning-soft px-2 py-1 text-xs font-semibold text-warning border border-warning/20">
+                            PENDIENTE
+                        </span>
+                    @elseif($sale->fiscal_status === 'error_emision')
+                        <div class="flex flex-col items-center gap-1">
+                            <span class="inline-flex rounded-full bg-danger-soft px-2 py-1 text-xs font-semibold text-danger border border-danger/20" title="{{ $sale->fiscal_errors }}">
+                                ERROR CDR
+                            </span>
+                            <x-ui.button wire:click="retryFiscalEmission({{ $sale->id }})" variant="secondary" class="!px-2 !py-0.5 !text-[10px] !bg-gray-800 dark:!bg-gray-200 !text-white border-0 mt-1">
+                                Reintentar
+                            </x-ui.button>
+                        </div>
+                    @else
+                        <span class="text-xs text-text-muted">-</span>
+                    @endif
+                </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm">
                     @if($sale->status === 'completada')
                         <span class="inline-flex rounded-full bg-success-soft px-2 py-1 text-xs font-semibold text-success border border-success/20">COMPLETADA</span>
@@ -57,7 +80,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="7" class="px-6 py-8 text-center text-text-muted">No hay ventas registradas.</td>
+                <td colspan="8" class="px-6 py-8 text-center text-text-muted">No hay ventas registradas.</td>
             </tr>
         @endforelse
 

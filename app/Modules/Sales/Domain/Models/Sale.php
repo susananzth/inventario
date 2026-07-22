@@ -25,6 +25,10 @@ final class Sale extends Model
         'tax_amount',
         'total',
         'payment_condition',
+        'fiscal_document_type',
+        'fiscal_document_number',
+        'fiscal_status',
+        'fiscal_errors',
         'status',
     ];
 
