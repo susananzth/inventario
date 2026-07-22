@@ -13,47 +13,18 @@
     <div class="bg-surface-elevated rounded-xl ring-1 ring-border p-6 shadow-sm">
         <x-ui.form submit="save">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                    <label for="name" class="block text-sm font-medium text-text">
-                        Nombre del Rol
-                    </label>
-                    <input 
-                        id="name" 
-                        type="text" 
-                        wire:model="name" 
-                        required 
-                        placeholder="Ej. Coordinador de Ventas"
-                        class="mt-1 block w-full px-3 py-2 border border-border rounded-lg ring-1 ring-border focus:outline-none focus:ring-2 focus:ring-brand bg-surface-elevated text-text text-sm {{ $errors->has('name') ? 'border-danger ring-danger' : '' }}"
-                    >
-                    @error('name')
-                        <p class="mt-1 text-sm text-danger">{{ $message }}</p>
-                    @enderror
-                </div>
+                <x-ui.form.input wire:model="name" label="Nombre del Rol" required placeholder="Ej. Coordinador de Ventas" />
 
                 <div>
-                    <label for="slug" class="block text-sm font-medium text-text">
-                        Identificador (Slug)
-                    </label>
-                    <input 
-                        id="slug" 
-                        type="text" 
-                        wire:model="slug" 
-                        required 
-                        placeholder="ej-coordinador-ventas"
-                        {{ ($isEdit && $role?->is_system) ? 'disabled' : '' }}
-                        class="mt-1 block w-full px-3 py-2 border border-border rounded-lg ring-1 ring-border focus:outline-none focus:ring-2 focus:ring-brand bg-surface-elevated text-text text-sm disabled:bg-surface-muted disabled:text-text-muted {{ $errors->has('slug') ? 'border-danger ring-danger' : '' }}"
-                    >
+                    <x-ui.form.input wire:model="slug" label="Identificador (Slug)" required placeholder="ej-coordinador-ventas" :disabled="$isEdit && $role?->is_system" />
                     @if($isEdit && $role?->is_system)
                         <p class="mt-1 text-xs text-brand font-medium">Este es un rol del sistema. El identificador técnico no se puede modificar.</p>
                     @endif
-                    @error('slug')
-                        <p class="mt-1 text-sm text-danger">{{ $message }}</p>
-                    @enderror
                 </div>
             </div>
 
             <!-- Panel de Permisos -->
-            <div class="border-t border-border pt-6">
+            <div class="border-t border-border mt-6 pt-6">
                 <h3 class="text-lg font-semibold text-text mb-4">Matriz de Permisos</h3>
                 
                 <div class="space-y-6">
@@ -93,16 +64,11 @@
             </div>
 
             <!-- Botones de Acción -->
-            <div class="flex items-center justify-end gap-3 border-t border-border pt-6">
-                <a href="{{ route('identity.roles') }}" class="inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-lg text-text border border-border bg-surface-elevated hover:bg-surface-muted transition-all">
-                    Cancelar
-                </a>
-                <button 
-                    type="submit" 
-                    class="inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-lg text-white bg-brand hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand transition-all cursor-pointer"
-                >
+            <div class="flex items-center justify-end gap-3 border-t border-border mt-6 pt-6">
+                <x-ui.button href="{{ route('identity.roles') }}" variant="secondary">Cancelar</x-ui.button>
+                <x-ui.button type="submit" variant="primary">
                     {{ $isEdit ? 'Actualizar Rol' : 'Crear Rol' }}
-                </button>
+                </x-ui.button>
             </div>
         </x-ui.form>
     </div>

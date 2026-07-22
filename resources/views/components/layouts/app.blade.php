@@ -81,13 +81,20 @@
                     <!-- Nav items -->
                     <div class="flex-1 h-0 overflow-y-auto pt-5 pb-4">
                         <nav class="px-3 space-y-1">
-                            @foreach(App\Shared\Infrastructure\Navigation\ModuleMenu::getItems(auth()->user()) as $item)
-                                <a href="{{ route($item['route']) }}" class="group flex items-center px-3 py-2.5 text-base font-semibold rounded-lg {{ request()->routeIs($item['route'] . '*') ? 'bg-brand text-white font-bold' : 'text-text-muted hover:bg-surface-muted hover:text-text' }} transition-colors">
-                                    <span class="mr-4 flex-shrink-0 {{ request()->routeIs($item['route'] . '*') ? 'text-white' : 'text-text-muted group-hover:text-text' }}">
-                                        {!! $item['icon'] !!}
-                                    </span>
-                                    {{ $item['label'] }}
-                                </a>
+                            @foreach(App\Shared\Infrastructure\Navigation\ModuleMenu::getGroupedItems(auth()->user()) as $groupName => $items)
+                                <div class="mb-4">
+                                    <div class="px-3 text-xs font-semibold text-text-muted uppercase tracking-wider mb-2">
+                                        {{ $groupName }}
+                                    </div>
+                                    @foreach($items as $item)
+                                        <a href="{{ route($item['route']) }}" class="group flex items-center px-3 py-2.5 text-base font-medium rounded-lg {{ request()->routeIs($item['route'] . '*') ? 'bg-brand text-white' : 'text-text hover:bg-surface-muted' }} transition-colors">
+                                            <span class="mr-4 flex-shrink-0 {{ request()->routeIs($item['route'] . '*') ? 'text-white' : 'text-text-muted group-hover:text-text' }}">
+                                                {!! $item['icon'] !!}
+                                            </span>
+                                            {{ $item['label'] }}
+                                        </a>
+                                    @endforeach
+                                </div>
                             @endforeach
                         </nav>
                     </div>
@@ -101,13 +108,20 @@
                 </div>
                 <div class="flex-1 flex flex-col overflow-y-auto pt-5 pb-4 nav-container">
                     <nav class="flex-1 px-4 space-y-1">
-                        @foreach(App\Shared\Infrastructure\Navigation\ModuleMenu::getItems(auth()->user()) as $item)
-                            <a href="{{ route($item['route']) }}" class="group flex items-center px-3 py-2 text-sm font-semibold rounded-lg {{ request()->routeIs($item['route'] . '*') ? 'bg-brand text-white shadow-sm' : 'text-text-muted hover:bg-surface-muted hover:text-text' }} transition-colors">
-                                <span class="mr-3 flex-shrink-0 {{ request()->routeIs($item['route'] . '*') ? 'text-white' : 'text-text-muted group-hover:text-text' }} sidebar-icon">
-                                    {!! $item['icon'] !!}
-                                </span>
-                                {{ $item['label'] }}
-                            </a>
+                        @foreach(App\Shared\Infrastructure\Navigation\ModuleMenu::getGroupedItems(auth()->user()) as $groupName => $items)
+                            <div class="mb-4">
+                                <div class="px-4 text-xs font-semibold text-text-muted uppercase tracking-wider mb-2">
+                                    {{ $groupName }}
+                                </div>
+                                @foreach($items as $item)
+                                    <a href="{{ route($item['route']) }}" class="group flex items-center px-4 py-2 text-sm font-medium rounded-lg {{ request()->routeIs($item['route'] . '*') ? 'bg-brand text-white shadow-sm' : 'text-text hover:bg-surface-muted hover:text-text' }} transition-colors">
+                                        <span class="mr-3 flex-shrink-0 {{ request()->routeIs($item['route'] . '*') ? 'text-white' : 'text-text-muted group-hover:text-text' }} sidebar-icon">
+                                            {!! $item['icon'] !!}
+                                        </span>
+                                        {{ $item['label'] }}
+                                    </a>
+                                @endforeach
+                            </div>
                         @endforeach
                     </nav>
                 </div>

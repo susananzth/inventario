@@ -13,62 +13,15 @@
             <input type="hidden" wire:model="token">
 
             <div class="space-y-4">
-                <div>
-                    <label for="email" class="block text-sm font-medium text-text">
-                        Correo Electrónico
-                    </label>
-                    <input 
-                        id="email" 
-                        type="email" 
-                        wire:model="email" 
-                        required 
-                        autocomplete="email" 
-                        class="mt-1 block w-full px-3 py-2 border border-border rounded-lg ring-1 ring-border focus:outline-none focus:ring-2 focus:ring-brand bg-surface-elevated text-text text-sm {{ $errors->has('email') ? 'border-danger ring-danger' : '' }}"
-                    >
-                    @error('email')
-                        <p class="mt-1 text-sm text-danger">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="password" class="block text-sm font-medium text-text">
-                        Nueva Contraseña
-                    </label>
-                    <input 
-                        id="password" 
-                        type="password" 
-                        wire:model="password" 
-                        required 
-                        placeholder="••••••••"
-                        class="mt-1 block w-full px-3 py-2 border border-border rounded-lg ring-1 ring-border focus:outline-none focus:ring-2 focus:ring-brand bg-surface-elevated text-text text-sm {{ $errors->has('password') ? 'border-danger ring-danger' : '' }}"
-                    >
-                    @error('password')
-                        <p class="mt-1 text-sm text-danger">{{ $message }}</p>
-                    @enderror
-                </div>
-
-                <div>
-                    <label for="password_confirmation" class="block text-sm font-medium text-text">
-                        Confirmar Nueva Contraseña
-                    </label>
-                    <input 
-                        id="password_confirmation" 
-                        type="password" 
-                        wire:model="password_confirmation" 
-                        required 
-                        placeholder="••••••••"
-                        class="mt-1 block w-full px-3 py-2 border border-border rounded-lg ring-1 ring-border focus:outline-none focus:ring-2 focus:ring-brand bg-surface-elevated text-text text-sm"
-                    >
-                </div>
+                <x-ui.form.input wire:model="email" type="email" label="Correo Electrónico" required autocomplete="email" />
+                <x-ui.form.input wire:model="password" type="password" label="Nueva Contraseña" required placeholder="••••••••" />
+                <x-ui.form.input wire:model="password_confirmation" type="password" label="Confirmar Nueva Contraseña" required placeholder="••••••••" />
             </div>
 
             <div>
-                <button 
-                    type="submit" 
-                    class="w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-brand hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand transition-all cursor-pointer"
-                >
+                <x-ui.button type="submit" variant="primary" class="w-full flex justify-center mt-4">
                     Restablecer Contraseña
-                </button>
+                </x-ui.button>
             </div>
         </x-ui.form>
     </div>

@@ -20,7 +20,7 @@ final class Combo extends Model
     ];
 
     protected $casts = [
-        'price' => 'decimal:2',
+        'price' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':price_amount,price_currency',
         'is_active' => 'boolean',
     ];
 

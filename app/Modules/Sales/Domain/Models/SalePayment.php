@@ -16,11 +16,15 @@ final class SalePayment extends Model
         'sale_id',
         'payment_method',
         'amount',
+        'amount_amount',
+        'amount_currency',
+        'exchange_rate',
         'reference_number',
     ];
 
     protected $casts = [
-        'amount' => 'decimal:2',
+        'amount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':amount_amount,amount_currency',
+        'exchange_rate' => 'decimal:6',
     ];
 
     public function sale(): BelongsTo

@@ -10,7 +10,7 @@ final class CartItemToCalculate
         public readonly ?int $variantId,
         public readonly ?int $comboId,
         public readonly float $quantity,
-        public readonly float $unitPrice,
+        public readonly \App\Shared\Domain\ValueObjects\Money $unitPrice,
     ) {
     }
 }

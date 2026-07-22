@@ -7,12 +7,12 @@ namespace App\Modules\Sales\Application\DTOs;
 final class CartCalculationResult
 {
     public function __construct(
-        public readonly float $baseSubtotal,
-        public readonly float $discountAuto,
-        public readonly float $discountCoupon,
-        public readonly float $totalDiscount,
-        public readonly float $taxAmount, // MVP taxes
-        public readonly float $finalTotal,
+        public readonly \App\Shared\Domain\ValueObjects\Money $baseSubtotal,
+        public readonly \App\Shared\Domain\ValueObjects\Money $discountAuto,
+        public readonly \App\Shared\Domain\ValueObjects\Money $discountCoupon,
+        public readonly \App\Shared\Domain\ValueObjects\Money $totalDiscount,
+        public readonly \App\Shared\Domain\ValueObjects\Money $taxAmount, // MVP taxes
+        public readonly \App\Shared\Domain\ValueObjects\Money $finalTotal,
         public readonly ?string $appliedCoupon = null
     ) {
     }

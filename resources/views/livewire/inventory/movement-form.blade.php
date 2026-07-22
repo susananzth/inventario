@@ -8,64 +8,44 @@
         <div class="space-y-6">
             
             <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-text">Tipo de Movimiento <span class="text-danger">*</span></label>
-                    <select wire:model="type" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand sm:text-sm px-3 py-2 border">
-                        <option value="in">Entrada (+)</option>
-                        <option value="out">Salida (-)</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-text">Estado del Inventario <span class="text-danger">*</span></label>
-                    <select wire:model="status" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand sm:text-sm px-3 py-2 border">
-                        <option value="disponible">Vendible / Disponible</option>
-                        <option value="danado">Dañado / Merma / No Vendible</option>
-                        <option value="en_evaluacion">En Evaluación (Cuarentena)</option>
-                    </select>
-                </div>
+                <x-ui.form.select wire:model="type" label="Tipo de Movimiento *">
+                    <option value="in">Entrada (+)</option>
+                    <option value="out">Salida (-)</option>
+                </x-ui.form.select>
+                
+                <x-ui.form.select wire:model="status" label="Estado del Inventario *">
+                    <option value="disponible">Vendible / Disponible</option>
+                    <option value="danado">Dañado / Merma / No Vendible</option>
+                    <option value="en_evaluacion">En Evaluación (Cuarentena)</option>
+                </x-ui.form.select>
             </div>
 
             <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-text">Sucursal / Almacén <span class="text-danger">*</span></label>
-                    <select wire:model="branch_id" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand sm:text-sm px-3 py-2 border">
-                        <option value="">-- Seleccionar --</option>
-                        @foreach($branches as $branch)
-                            <option value="{{ $branch->id }}">{{ $branch->name }}</option>
-                        @endforeach
-                    </select>
-                    @error('branch_id') <span class="text-danger text-xs mt-1">{{ $message }}</span> @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-text">Producto Variante <span class="text-danger">*</span></label>
-                    <select wire:model="variant_id" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand sm:text-sm px-3 py-2 border">
-                        <option value="">-- Seleccionar SKU --</option>
-                        @foreach($variants as $variant)
-                            <option value="{{ $variant->id }}">{{ $variant->sku }} ({{ $variant->product->name }})</option>
-                        @endforeach
-                    </select>
-                    @error('variant_id') <span class="text-danger text-xs mt-1">{{ $message }}</span> @enderror
-                </div>
+                <x-ui.form.select wire:model="branch_id" label="Sucursal / Almacén *">
+                    <option value="">-- Seleccionar --</option>
+                    @foreach($branches as $branch)
+                        <option value="{{ $branch->id }}">{{ $branch->name }}</option>
+                    @endforeach
+                </x-ui.form.select>
+                
+                <x-ui.form.select wire:model="variant_id" label="Producto Variante *">
+                    <option value="">-- Seleccionar SKU --</option>
+                    @foreach($variants as $variant)
+                        <option value="{{ $variant->id }}">{{ $variant->sku }} ({{ $variant->product->name }})</option>
+                    @endforeach
+                </x-ui.form.select>
             </div>
 
-            <div>
-                <label class="block text-sm font-medium text-text">Cantidad <span class="text-danger">*</span></label>
-                <input type="number" step="0.0001" wire:model="quantity" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand sm:text-sm px-3 py-2 border">
-                @error('quantity') <span class="text-danger text-xs mt-1 font-medium bg-danger-soft p-1 rounded inline-block">{{ $message }}</span> @enderror
-            </div>
+            <x-ui.form.input type="number" step="0.0001" wire:model="quantity" label="Cantidad *" />
 
-            <div>
-                <label class="block text-sm font-medium text-text">Motivo o Justificación <span class="text-danger">*</span></label>
-                <textarea wire:model="reason" rows="2" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand sm:text-sm px-3 py-2 border" placeholder="Ej. Ajuste por inventario físico, producto defectuoso..."></textarea>
-                @error('reason') <span class="text-danger text-xs mt-1">{{ $message }}</span> @enderror
-            </div>
+            <x-ui.form.textarea wire:model="reason" rows="2" label="Motivo o Justificación *" placeholder="Ej. Ajuste por inventario físico, producto defectuoso..." />
 
         </div>
 
         <div class="mt-8 flex justify-end gap-3">
-            <button type="submit" class="inline-flex justify-center rounded-md border border-transparent bg-brand py-2 px-6 text-sm font-medium text-white hover:bg-brand-hover focus:ring-2 focus:ring-brand shadow-sm">
+            <x-ui.button type="submit" variant="primary">
                 Procesar Movimiento
-            </button>
+            </x-ui.button>
         </div>
     </x-ui.form>
 </div>

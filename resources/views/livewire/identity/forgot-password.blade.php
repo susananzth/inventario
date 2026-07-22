@@ -17,30 +17,13 @@
 
         <x-ui.form submit="submit">
             <div>
-                <label for="email" class="block text-sm font-medium text-text">
-                    Correo Electrónico
-                </label>
-                <input 
-                    id="email" 
-                    type="email" 
-                    wire:model="email" 
-                    required 
-                    autocomplete="email" 
-                    placeholder="tu@ejemplo.com"
-                    class="mt-1 block w-full px-3 py-2 border border-border rounded-lg ring-1 ring-border focus:outline-none focus:ring-2 focus:ring-brand bg-surface-elevated text-text text-sm {{ $errors->has('email') ? 'border-danger ring-danger' : '' }}"
-                >
-                @error('email')
-                    <p class="mt-1 text-sm text-danger">{{ $message }}</p>
-                @enderror
+                <x-ui.form.input wire:model="email" type="email" label="Correo Electrónico" required autocomplete="email" placeholder="tu@ejemplo.com" />
             </div>
 
-            <div class="flex flex-col gap-3">
-                <button 
-                    type="submit" 
-                    class="w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-brand hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand transition-all cursor-pointer"
-                >
+            <div class="flex flex-col gap-3 mt-4">
+                <x-ui.button type="submit" variant="primary" class="w-full flex justify-center">
                     Enviar Enlace
-                </button>
+                </x-ui.button>
                 <a href="{{ route('login') }}" class="w-full text-center text-sm font-medium text-brand hover:text-brand-hover transition-colors">
                     Regresar al login
                 </a>

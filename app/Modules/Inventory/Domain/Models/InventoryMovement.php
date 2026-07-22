@@ -32,7 +32,7 @@ final class InventoryMovement extends Model
 
     protected $casts = [
         'quantity' => 'decimal:4',
-        'cost' => 'decimal:4',
+        'cost' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':cost_amount,cost_currency',
     ];
 
     public function branch(): BelongsTo

@@ -11,27 +11,27 @@ use Illuminate\Validation\ValidationException;
 
 final class RegisterAccountPaymentAction
 {
-    public function execute(AccountsReceivable $account, int $userId, float $amount, string $paymentMethod, ?string $reference = null): AccountPayment
+    public function execute(AccountsReceivable $account, int $userId, \App\Shared\Domain\ValueObjects\Money $amount, string $paymentMethod, ?string $reference = null): AccountPayment
     {
-        if ($amount <= 0) {
+        if ($amount->amount <= 0) {
             throw ValidationException::withMessages(['amount' => 'El monto debe ser mayor a 0.']);
         }
 
-        $remaining = (float)$account->total_amount - (float)$account->paid_amount;
-        if (round((float)$amount, 2) > round($remaining, 2)) {
+        $remaining = $account->total_amount->subtract($account->paid_amount);
+        if ($amount->amount > $remaining->amount) {
             throw ValidationException::withMessages(['amount' => 'El abono excede la deuda restante.']);
         }
 
         return DB::transaction(function () use ($account, $userId, $amount, $paymentMethod, $reference) {
             $payment = $account->payments()->create([
                 'user_id' => $userId,
-                'amount' => $amount,
+                'amount_paid' => $amount,
                 'payment_method' => $paymentMethod,
                 'reference_number' => $reference,
             ]);
 
-            $newPaidAmount = (float)$account->paid_amount + (float)$amount;
-            $status = round($newPaidAmount, 2) >= round((float)$account->total_amount, 2) ? 'paid' : 'partial';
+            $newPaidAmount = $account->paid_amount->add($amount);
+            $status = $newPaidAmount->amount >= $account->total_amount->amount ? 'paid' : 'partial';
 
             $account->update([
                 'paid_amount' => $newPaidAmount,

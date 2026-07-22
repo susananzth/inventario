@@ -24,8 +24,8 @@ final class SaleItem extends Model
 
     protected $casts = [
         'quantity' => 'decimal:4',
-        'unit_price' => 'decimal:2',
-        'subtotal' => 'decimal:2',
+        'unit_price' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':unit_price_amount,unit_price_currency',
+        'subtotal' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':subtotal_amount,subtotal_currency',
     ];
 
     public function sale(): BelongsTo

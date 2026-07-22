@@ -15,35 +15,35 @@ test('pricing engine calculates base price correctly without promotions', functi
     $action = app(CalculateCartTotalsAction::class);
     
     $request = new CartCalculationRequest([
-        new CartItemToCalculate(1, null, 2, 50.00), // 100
-        new CartItemToCalculate(null, 1, 1, 150.00), // 150
+        new CartItemToCalculate(1, null, 2, \App\Shared\Domain\ValueObjects\Money::fromFloat(50.00)), // 100
+        new CartItemToCalculate(null, 1, 1, \App\Shared\Domain\ValueObjects\Money::fromFloat(150.00)), // 150
     ]);
     
     $result = $action->execute($request, 0.10);
     
-    expect($result->baseSubtotal)->toBe(250.0)
-          ->and($result->totalDiscount)->toBe(0.0)
-          ->and($result->finalTotal)->toBe(275.0); // 250 + 10%
+    expect($result->baseSubtotal->toFloat())->toBe(250.0)
+          ->and($result->totalDiscount->toFloat())->toBe(0.0)
+          ->and($result->finalTotal->toFloat())->toBe(275.0); // 250 + 10%
 });
 
 test('pricing engine applies best non-stackable promotion replacing smaller stackables', function () {
     // Promo 1: Stackable $10
     Promotion::create([
-        'name' => 'Stackable 10', 'discount_type' => 'fixed', 'discount_value' => 10,
+        'name' => 'Stackable 10', 'discount_type' => 'fixed', 'discount_amount' => \App\Shared\Domain\ValueObjects\Money::fromFloat(10),
         'start_date' => now()->subDay(), 'end_date' => now()->addDay(),
         'is_stackable' => true, 'is_active' => true
     ]);
     
     // Promo 2: Stackable 5%
     Promotion::create([
-        'name' => 'Stackable 5%', 'discount_type' => 'percent', 'discount_value' => 5,
+        'name' => 'Stackable 5%', 'discount_type' => 'percent', 'discount_percentage' => 5,
         'start_date' => now()->subDay(), 'end_date' => now()->addDay(),
         'is_stackable' => true, 'is_active' => true
     ]);
     
     // Promo 3: Non-stackable 20% (Best)
     Promotion::create([
-        'name' => 'Black Friday 20%', 'discount_type' => 'percent', 'discount_value' => 20,
+        'name' => 'Black Friday 20%', 'discount_type' => 'percent', 'discount_percentage' => 20,
         'start_date' => now()->subDay(), 'end_date' => now()->addDay(),
         'is_stackable' => false, 'is_active' => true
     ]);
@@ -51,7 +51,7 @@ test('pricing engine applies best non-stackable promotion replacing smaller stac
     $action = app(CalculateCartTotalsAction::class);
     // Base = 100
     $request = new CartCalculationRequest([
-        new CartItemToCalculate(1, null, 1, 100.0)
+        new CartItemToCalculate(1, null, 1, \App\Shared\Domain\ValueObjects\Money::fromFloat(100.0))
     ]);
     
     $result = $action->execute($request);
@@ -59,21 +59,21 @@ test('pricing engine applies best non-stackable promotion replacing smaller stac
     // Stackables sum: 10 + 5 = 15.
     // Non-stackable: 20
     // Best is 20.
-    expect($result->discountAuto)->toBe(20.0)
-          ->and($result->finalTotal)->toBe(80.0);
+    expect($result->discountAuto->toFloat())->toBe(20.0)
+          ->and($result->finalTotal->toFloat())->toBe(80.0);
 });
 
 test('pricing engine calculates stackables sum if it beats non-stackable', function () {
     // Promo 1: Stackable $20
     Promotion::create([
-        'name' => 'Stackable 20', 'discount_type' => 'fixed', 'discount_value' => 20,
+        'name' => 'Stackable 20', 'discount_type' => 'fixed', 'discount_amount' => \App\Shared\Domain\ValueObjects\Money::fromFloat(20),
         'start_date' => now()->subDay(), 'end_date' => now()->addDay(),
         'is_stackable' => true, 'is_active' => true
     ]);
     
     // Promo 2: Non-stackable $10 
     Promotion::create([
-        'name' => 'Weak Nonstackable', 'discount_type' => 'fixed', 'discount_value' => 10,
+        'name' => 'Weak Nonstackable', 'discount_type' => 'fixed', 'discount_amount' => \App\Shared\Domain\ValueObjects\Money::fromFloat(10),
         'start_date' => now()->subDay(), 'end_date' => now()->addDay(),
         'is_stackable' => false, 'is_active' => true
     ]);
@@ -81,42 +81,42 @@ test('pricing engine calculates stackables sum if it beats non-stackable', funct
     $action = app(CalculateCartTotalsAction::class);
     // Base = 100
     $request = new CartCalculationRequest([
-        new CartItemToCalculate(1, null, 1, 100.0)
+        new CartItemToCalculate(1, null, 1, \App\Shared\Domain\ValueObjects\Money::fromFloat(100.0))
     ]);
     
     $result = $action->execute($request);
     
     // Best is stackables (20) vs Nonstackable (10)
-    expect($result->discountAuto)->toBe(20.0)
-          ->and($result->finalTotal)->toBe(80.0);
+    expect($result->discountAuto->toFloat())->toBe(20.0)
+          ->and($result->finalTotal->toFloat())->toBe(80.0);
 });
 
 test('pricing engine applies manual coupon AFTER auto promotions', function () {
     // Promo Auto: -20%
     Promotion::create([
-        'name' => 'Auto', 'discount_type' => 'percent', 'discount_value' => 20,
+        'name' => 'Auto', 'discount_type' => 'percent', 'discount_percentage' => 20,
         'start_date' => now()->subDay(), 'end_date' => now()->addDay(),
         'is_stackable' => false, 'is_active' => true
     ]);
     
     // Coupon: -$10
     Coupon::create([
-        'code' => 'MINUS10', 'discount_type' => 'fixed', 'discount_value' => 10,
+        'code' => 'MINUS10', 'discount_type' => 'fixed', 'discount_amount' => \App\Shared\Domain\ValueObjects\Money::fromFloat(10),
         'is_active' => true
     ]);
     
     $action = app(CalculateCartTotalsAction::class);
     // Base = 100. 100 - 20% = 80. Then 80 - 10 = 70.
     $request = new CartCalculationRequest([
-        new CartItemToCalculate(1, null, 1, 100.0)
+        new CartItemToCalculate(1, null, 1, \App\Shared\Domain\ValueObjects\Money::fromFloat(100.0))
     ], 'MINUS10');
     
     $result = $action->execute($request);
     
-    expect($result->baseSubtotal)->toBe(100.0)
-          ->and($result->discountAuto)->toBe(20.0)
-          ->and($result->discountCoupon)->toBe(10.0)
-          ->and($result->finalTotal)->toBe(70.0);
+    expect($result->baseSubtotal->toFloat())->toBe(100.0)
+          ->and($result->discountAuto->toFloat())->toBe(20.0)
+          ->and($result->discountCoupon->toFloat())->toBe(10.0)
+          ->and($result->finalTotal->toFloat())->toBe(70.0);
 });
 
 test('combo sale subtracts underlying variants via listener', function () {
@@ -135,14 +135,14 @@ test('combo sale subtracts underlying variants via listener', function () {
     $var2 = \App\Modules\Catalog\Domain\Models\Variant::create(['product_id' => $prod2->id, 'sku' => 'V2', 'qr_code' => 'QR2']);
 
     app(\App\Modules\Inventory\Application\Actions\RegisterMovementAction::class)->execute(
-        new \App\Modules\Inventory\Application\DTOs\MovementData($branch->id, $var1->id, null, $user->id, 'in', 10, 0, 'disponible', 'Init')
+        new \App\Modules\Inventory\Application\DTOs\MovementData($branch->id, $var1->id, null, $user->id, 'in', 10, \App\Shared\Domain\ValueObjects\Money::fromFloat(0), 'disponible', 'Init')
     );
     app(\App\Modules\Inventory\Application\Actions\RegisterMovementAction::class)->execute(
-        new \App\Modules\Inventory\Application\DTOs\MovementData($branch->id, $var2->id, null, $user->id, 'in', 10, 0, 'disponible', 'Init')
+        new \App\Modules\Inventory\Application\DTOs\MovementData($branch->id, $var2->id, null, $user->id, 'in', 10, \App\Shared\Domain\ValueObjects\Money::fromFloat(0), 'disponible', 'Init')
     );
 
     // Create Combo
-    $combo = Combo::create(['name' => 'Combo 1', 'sku' => 'C1', 'price' => 50.0]);
+    $combo = Combo::create(['name' => 'Combo 1', 'sku' => 'C1', 'price' => \App\Shared\Domain\ValueObjects\Money::fromFloat(50.0)]);
     ComboItem::create(['combo_id' => $combo->id, 'variant_id' => $var1->id, 'quantity' => 2]);
     ComboItem::create(['combo_id' => $combo->id, 'variant_id' => $var2->id, 'quantity' => 1]);
 
@@ -155,21 +155,21 @@ test('combo sale subtracts underlying variants via listener', function () {
         cash_register_session_id: $session->id,
         user_id: $user->id,
         customer_id: null,
-        subtotal: 100, discount: 0, tax_amount: 0, total: 100,
+        subtotal: \App\Shared\Domain\ValueObjects\Money::fromFloat(100), discount: \App\Shared\Domain\ValueObjects\Money::fromFloat(0), tax_amount: \App\Shared\Domain\ValueObjects\Money::fromFloat(0), total: \App\Shared\Domain\ValueObjects\Money::fromFloat(100),
         payment_condition: 'contado',
         items: [
-            new \App\Modules\Sales\Application\DTOs\SaleItemData(null, 2, 50, 100, $combo->id)
+            new \App\Modules\Sales\Application\DTOs\SaleItemData(null, 2, \App\Shared\Domain\ValueObjects\Money::fromFloat(50), \App\Shared\Domain\ValueObjects\Money::fromFloat(100), $combo->id)
         ],
         payments: [
-            new \App\Modules\Sales\Application\DTOs\SalePaymentData('efectivo', 100)
+            new \App\Modules\Sales\Application\DTOs\SalePaymentData('efectivo', \App\Shared\Domain\ValueObjects\Money::fromFloat(100))
         ]
     ));
 
     $getStock = app(\App\Modules\Inventory\Application\Actions\GetStockAction::class);
     
-    // Var1: started 10, bought 2 combos * 2 = 4 -> 6 remaining
+    // Var1: started \App\Shared\Domain\ValueObjects\Money::fromFloat(10), bought 2 combos * 2 = 4 -> 6 remaining
     expect((float)$getStock->execute($branch->id, $var1->id, null, 'disponible'))->toBe(6.0);
     
-    // Var2: started 10, bought 2 combos * 1 = 2 -> 8 remaining
+    // Var2: started \App\Shared\Domain\ValueObjects\Money::fromFloat(10), bought 2 combos * 1 = 2 -> 8 remaining
     expect((float)$getStock->execute($branch->id, $var2->id, null, 'disponible'))->toBe(8.0);
 });

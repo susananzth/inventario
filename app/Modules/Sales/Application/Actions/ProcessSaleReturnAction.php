@@ -23,13 +23,13 @@ final class ProcessSaleReturnAction
         $sale = Sale::findOrFail($data->sale_id);
 
         return DB::transaction(function () use ($data, $sale) {
-            $totalRefunded = 0;
+            $totalRefunded = \App\Shared\Domain\ValueObjects\Money::fromFloat(0);
             
             $saleReturn = SaleReturn::create([
                 'sale_id' => $sale->id,
                 'user_id' => $data->user_id,
                 'reason' => $data->reason,
-                'total_refunded' => 0, // calculated below
+                'total_refunded' => $totalRefunded, // calculated below
             ]);
 
             foreach ($data->items as $returnItemData) {
@@ -49,8 +49,8 @@ final class ProcessSaleReturnAction
                     ]);
                 }
 
-                $refundAmount = $returnItemData->quantity * $saleItem->unit_price;
-                $totalRefunded += $refundAmount;
+                $refundAmount = $saleItem->unit_price->multiply((float) $returnItemData->quantity);
+                $totalRefunded = $totalRefunded->add($refundAmount);
 
                 $saleReturn->items()->create([
                     'sale_item_id' => $saleItem->id,

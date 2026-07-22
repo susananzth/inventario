@@ -47,9 +47,9 @@
                     {{ $account->due_date ? $account->due_date->format('d/m/Y') : '-' }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-right">
-                    <button wire:click="openPaymentModal({{ $account->id }}, {{ $account->total_amount }}, {{ $account->paid_amount }})" class="bg-brand text-white text-xs px-3 py-1.5 rounded-lg hover:bg-brand-hover">
+                    <x-ui.button wire:click="openPaymentModal({{ $account->id }}, {{ $account->total_amount }}, {{ $account->paid_amount }})" variant="primary" class="!px-3 !py-1.5 !text-xs">
                         Abonar
-                    </button>
+                    </x-ui.button>
                 </td>
             </tr>
         @empty
@@ -62,7 +62,7 @@
     </x-ui.datatable>
 
     <!-- Modal de Abonos -->
-    <x-ui.modal wire:model="showPaymentModal" title="Registrar Abono">
+    <x-ui.dialog wire:model="showPaymentModal" title="Registrar Abono">
         @if($showPaymentModal)
         <div class="space-y-4">
             @error('payment') <p class="text-danger-soft text-sm">{{ $message }}</p> @enderror
@@ -73,26 +73,20 @@
             </div>
 
             <div class="grid grid-cols-2 gap-4 mt-4">
-                <div>
-                    <label class="block text-sm font-medium text-text">Monto del Abono <span class="text-danger">*</span></label>
-                    <input type="number" step="0.01" wire:model.live="paymentAmount" max="{{ $maxPayable }}" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand px-3 py-2 border">
-                    @error('paymentAmount') <span class="text-danger text-xs mt-1">{{ $message }}</span> @enderror
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-text">Método de Pago <span class="text-danger">*</span></label>
-                    <select wire:model="paymentMethod" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand px-3 py-2 border">
-                        <option value="efectivo">Efectivo 💵</option>
-                        <option value="tarjeta">Tarjeta 💳</option>
-                        <option value="transferencia">Transferencia 📲</option>
-                    </select>
-                </div>
+                <x-ui.form.input type="number" step="0.01" wire:model.live="paymentAmount" max="{{ $maxPayable }}" label="Monto del Abono *" />
+
+                <x-ui.form.select wire:model="paymentMethod" label="Método de Pago *">
+                    <option value="efectivo">Efectivo 💵</option>
+                    <option value="tarjeta">Tarjeta 💳</option>
+                    <option value="transferencia">Transferencia 📲</option>
+                </x-ui.form.select>
             </div>
 
             <div class="mt-6 flex justify-end gap-3">
-                <button type="button" wire:click="$set('showPaymentModal', false)" class="px-4 py-2 bg-surface text-text border border-border rounded-lg text-sm font-medium">Cancelar</button>
-                <button type="button" wire:click="processPayment" class="px-4 py-2 bg-brand text-white rounded-lg text-sm font-medium">Registrar Pago</button>
+                <x-ui.button variant="secondary" wire:click="$set('showPaymentModal', false)">Cancelar</x-ui.button>
+                <x-ui.button variant="primary" wire:click="processPayment">Registrar Pago</x-ui.button>
             </div>
         </div>
         @endif
-    </x-ui.modal>
+    </x-ui.dialog>
 </div>

@@ -23,8 +23,10 @@ final class CreateSaleAction
         }
 
         if ($data->payment_condition !== 'credito') {
-            $paymentsTotal = collect($data->payments)->sum('amount');
-            if (round($paymentsTotal, 2) < round($data->total, 2)) {
+            $paymentsTotal = collect($data->payments)->reduce(
+                fn ($carry, $payment) => $carry + $payment->amount->amount, 0
+            );
+            if ($paymentsTotal < $data->total->amount) {
                 throw ValidationException::withMessages(['payment' => 'El monto pagado es insuficiente.']);
             }
         }

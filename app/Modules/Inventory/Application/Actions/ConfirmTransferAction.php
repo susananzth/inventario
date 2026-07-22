@@ -39,7 +39,7 @@ final class ConfirmTransferAction
                     user_id: $userId,
                     type: 'out',
                     quantity: (float) $item->quantity,
-                    cost: 0,
+                    cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0),
                     status: 'en_transito',
                     reason: 'Transferencia recibida (sale de tránsito)',
                     reference: $item
@@ -53,7 +53,7 @@ final class ConfirmTransferAction
                     user_id: $userId,
                     type: 'in',
                     quantity: (float) $item->quantity,
-                    cost: 0, // Cost engine integration would apply PEPS/Avg here if transferring financial values
+                    cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0), // Cost engine integration would apply PEPS/Avg here if transferring financial values
                     status: 'disponible',
                     reason: 'Traspaso recibido',
                     reference: $item

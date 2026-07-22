@@ -22,7 +22,7 @@ final class SaleReturn extends Model
     ];
 
     protected $casts = [
-        'total_refunded' => 'decimal:2',
+        'total_refunded' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':total_refunded_amount,total_refunded_currency',
     ];
 
     public function sale(): BelongsTo

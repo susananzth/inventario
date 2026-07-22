@@ -56,7 +56,7 @@ test('it can register movement and stock is isolated by status and branch', func
         user_id: $this->user->id,
         type: 'in',
         quantity: 10,
-        cost: 15.5,
+        cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(15.5),
         status: 'disponible',
         reason: 'Initial load'
     ));
@@ -69,8 +69,8 @@ test('it can register movement and stock is isolated by status and branch', func
     expect($stockAction->execute($this->branchA->id, $this->variant->id, null, 'danado'))->toBe(0.0);
 
     // Register 2 damaged OUT of available -> IN damaged
-    $action->execute(new MovementData($this->branchA->id, $this->variant->id, null, $this->user->id, 'out', 2, 0, 'disponible', 'Broken'));
-    $action->execute(new MovementData($this->branchA->id, $this->variant->id, null, $this->user->id, 'in', 2, 0, 'danado', 'Broken pieces'));
+    $action->execute(new MovementData($this->branchA->id, $this->variant->id, null, $this->user->id, 'out', 2, \App\Shared\Domain\ValueObjects\Money::fromFloat(0), 'disponible', 'Broken'));
+    $action->execute(new MovementData($this->branchA->id, $this->variant->id, null, $this->user->id, 'in', 2, \App\Shared\Domain\ValueObjects\Money::fromFloat(0), 'danado', 'Broken pieces'));
 
     expect($stockAction->execute($this->branchA->id, $this->variant->id))->toBe(8.0);
     expect($stockAction->execute($this->branchA->id, $this->variant->id, null, 'danado'))->toBe(2.0);
@@ -88,7 +88,7 @@ test('it prevents negative stock for available items', function () {
             user_id: $this->user->id,
             type: 'out',
             quantity: 5,
-            cost: 0,
+            cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0),
             status: 'disponible',
             reason: 'Try to overdraw'
         ));
@@ -97,7 +97,7 @@ test('it prevents negative stock for available items', function () {
 
 test('transfer initiates and consumes in-transit logic correctly', function () {
     $regAction = app(RegisterMovementAction::class);
-    $regAction->execute(new MovementData($this->branchA->id, $this->variant->id, null, $this->user->id, 'in', 20, 10, 'disponible', 'Load'));
+    $regAction->execute(new MovementData($this->branchA->id, $this->variant->id, null, $this->user->id, 'in', 20, \App\Shared\Domain\ValueObjects\Money::fromFloat(10), 'disponible', 'Load'));
 
     $initAction = app(InitiateTransferAction::class);
     $transfer = $initAction->execute(new TransferData(

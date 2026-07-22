@@ -49,9 +49,9 @@
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-right">
                     @if($sale->status === 'completada')
-                        <button wire:click="openReturnModal({{ $sale->id }})" class="bg-gray-800 dark:bg-gray-200 text-white dark:text-gray-900 px-3 py-1.5 rounded-lg text-xs hover:opacity-90 transition-opacity">
+                        <x-ui.button wire:click="openReturnModal({{ $sale->id }})" variant="secondary" class="!px-3 !py-1.5 !text-xs !bg-gray-800 dark:!bg-gray-200 !text-white dark:!text-gray-900 border-0">
                             Devolver
-                        </button>
+                        </x-ui.button>
                     @endif
                 </td>
             </tr>
@@ -67,7 +67,7 @@
     </x-ui.datatable>
 
     <!-- Modal de Devolución -->
-    <x-ui.modal wire:model="showReturnModal" title="Procesar Devolución de Venta">
+    <x-ui.dialog wire:model="showReturnModal" title="Procesar Devolución de Venta">
         @if($showReturnModal && $selectedSale)
         <div class="space-y-4">
             <div class="bg-surface-muted p-4 rounded-xl border border-border">
@@ -84,32 +84,26 @@
                             <span class="text-xs text-text-muted">Comprado: {{ (float) $item->quantity }} a ${{ (float)$item->unit_price }}</span>
                         </div>
                         <div class="col-span-6 md:col-span-3">
-                            <label class="block text-xs font-medium text-text-muted">Cant. a devolver</label>
-                            <input type="number" step="0.0001" wire:model="returnItems.{{ $item->id }}.qty" max="{{ $returnItems[$item->id]['max'] }}" class="block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand sm:text-sm px-2 py-1.5 border">
+                            <x-ui.form.input type="number" step="0.0001" wire:model="returnItems.{{ $item->id }}.qty" max="{{ $returnItems[$item->id]['max'] }}" label="Cant. a devolver" />
                         </div>
                         <div class="col-span-6 md:col-span-4">
-                            <label class="block text-xs font-medium text-text-muted">Destino Físico</label>
-                            <select wire:model="returnItems.{{ $item->id }}.condition" class="block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand sm:text-sm px-2 py-1.5 border">
+                            <x-ui.form.select wire:model="returnItems.{{ $item->id }}.condition" label="Destino Físico">
                                 <option value="en_evaluacion">En Evaluación (Almacén)</option>
                                 <option value="disponible">A Estantería (Disponible)</option>
                                 <option value="danado">A Merma (Dañado)</option>
-                            </select>
+                            </x-ui.form.select>
                         </div>
                     </div>
                 @endforeach
             </div>
 
-            <div>
-                <label class="block text-sm font-medium text-text">Motivo Obligatorio</label>
-                <textarea wire:model="returnReason" rows="2" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand sm:text-sm px-3 py-2 border"></textarea>
-                @error('returnReason') <span class="text-danger text-xs mt-1">{{ $message }}</span> @enderror
-            </div>
+            <x-ui.form.textarea wire:model="returnReason" rows="2" label="Motivo Obligatorio" />
 
             <div class="mt-6 flex justify-end gap-3">
-                <button type="button" wire:click="$set('showReturnModal', false)" class="px-4 py-2 bg-surface text-text border border-border rounded-lg text-sm font-medium">Cancelar</button>
-                <button type="button" wire:click="processReturn" class="px-4 py-2 bg-danger text-white rounded-lg text-sm font-medium">Ejecutar Devolución</button>
+                <x-ui.button variant="secondary" wire:click="$set('showReturnModal', false)">Cancelar</x-ui.button>
+                <x-ui.button class="!bg-danger" wire:click="processReturn">Ejecutar Devolución</x-ui.button>
             </div>
         </div>
         @endif
-    </x-ui.modal>
+    </x-ui.dialog>
 </div>
