@@ -73,7 +73,13 @@ jobs:
           php-version: '8.5'
           extensions: mbstring, intl, pdo_sqlite, bcmath, soap, zip, gd
           coverage: pcov
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
       - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci
+      - run: npm run build
       - run: cp .env.example .env && php artisan key:generate
       - name: Mutación en el cálculo de dinero y contabilidad
         run: vendor/bin/pest --mutate --parallel --min=60 --class="App\\Modules\\Sales\\Application\\Actions\\PriceCartAction,App\\Modules\\Sales\\Application\\Actions\\CalculateCartTotalsAction,App\\Modules\\Sales\\Application\\Actions\\CreateSaleAction,App\\Modules\\Accounting\\Application\\Actions\\CreateAccountingEntryAction,App\\Shared\\Domain\\ValueObjects\\Money"
@@ -90,7 +96,8 @@ jobs:
         with:
           node-version: 22
       - run: composer install --no-interaction --prefer-dist --no-progress --ignore-platform-reqs
-      - run: composer audit
+      # Los paquetes abandonados solo avisan (symplify/rule-doc-generator-contracts es dependencia de desarrollo de rector-laravel); las vulnerabilidades sí fallan.
+      - run: composer audit --abandoned=report
       - run: npm ci
       - run: npm audit --audit-level=high
 
