@@ -28,17 +28,17 @@
 
         @forelse($accounts as $account)
             @php
-                $restante = $account->total_amount - $account->paid_amount;
+                $restante = $account->total_amount->toFloat() - $account->paid_amount->toFloat();
             @endphp
             <tr class="hover:bg-surface-muted transition-colors">
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-text">
                     #{{ str_pad((string)$account->sale_id, 8, '0', STR_PAD_LEFT) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-text font-medium">
-                    ${{ number_format($account->total_amount, 2) }}
+                    ${{ number_format($account->total_amount->toFloat(), 2) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-success font-medium">
-                    ${{ number_format($account->paid_amount, 2) }}
+                    ${{ number_format($account->paid_amount->toFloat(), 2) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-danger font-bold">
                     ${{ number_format($restante, 2) }}
@@ -47,7 +47,7 @@
                     {{ $account->due_date ? $account->due_date->format('d/m/Y') : '-' }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-right">
-                    <x-ui.button wire:click="openPaymentModal({{ $account->id }}, {{ $account->total_amount }}, {{ $account->paid_amount }})" variant="primary" class="!px-3 !py-1.5 !text-xs">
+                    <x-ui.button wire:click="openPaymentModal({{ $account->id }}, {{ $account->total_amount->toFloat() }}, {{ $account->paid_amount->toFloat() }})" variant="primary" class="!px-3 !py-1.5 !text-xs">
                         Abonar
                     </x-ui.button>
                 </td>
@@ -65,7 +65,7 @@
     <x-ui.dialog wire:model="showPaymentModal" title="Registrar Abono">
         @if($showPaymentModal)
         <div class="space-y-4">
-            @error('payment') <p class="text-danger-soft text-sm">{{ $message }}</p> @enderror
+            @error('payment') <div class="bg-danger-soft text-danger p-3 rounded-xl text-sm">{{ $message }}</div> @enderror
 
             <div>
                 <label class="block text-sm font-medium text-text">Monto restante a pagar</label>

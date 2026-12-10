@@ -51,7 +51,7 @@
                             $name = $isCombo ? $item->name : $item->product->name;
                             $sku = $item->sku;
                             // MVP: Hardcode unit price to 10.00 for variants if no price table yet, Combos have their own price
-                            $price = $isCombo ? (float) $item->price : 10.00;
+                            $price = $isCombo ? (float) $item->price->toFloat() : ($item->price ? $item->price->toFloat() : 10.00);
                             $type = $isCombo ? 'combo' : 'variant';
                         @endphp
                         <button wire:click="addToCart({{ $id }}, '{{ addslashes($name) }}', {{ $price }}, '{{ $type }}')" class="bg-surface-elevated hover:bg-surface-muted transition-colors border {{ $isCombo ? 'border-brand' : 'border-border' }} rounded-xl p-4 text-left shadow-sm flex flex-col gap-2 focus:ring-4 focus:ring-brand focus:outline-none relative overflow-hidden">
@@ -79,7 +79,7 @@
                             </div>
                             <div class="text-right flex flex-col justify-between items-end gap-2">
                                 <span class="font-black text-text text-lg">${{ number_format($item['subtotal'], 2) }}</span>
-                                <button wire:click="removeFromCart({{ $vId }})" class="text-danger hover:text-danger/80">
+                                <button wire:click="removeFromCart('{{ $vId }}')" class="text-danger hover:text-danger/80">
                                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                 </button>
                             </div>
@@ -131,7 +131,7 @@
 
                     <x-ui.button 
                         variant="primary"
-                        @click="$wire.set('showPaymentModal', true)"
+                        wire:click="$set('showPaymentModal', true)"
                         :disabled="empty($cart)"
                         class="mt-6 text-xl font-black rounded-xl !py-5 transition-transform active:scale-95 flex items-center justify-center gap-2 {{ empty($cart) ? '!bg-border cursor-not-allowed opacity-50' : '!bg-success hover:!bg-success/90 shadow-lg shadow-success/30' }}">
                         <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
@@ -142,15 +142,9 @@
         </main>
 
         <!-- Payment Modal -->
-        @if($showPaymentModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-            <div class="bg-surface-elevated rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col">
-                <div class="bg-brand text-white px-6 py-4 flex justify-between items-center">
-                    <h2 class="text-xl font-bold">Procesar Pagos</h2>
-                    <x-ui.button variant="ghost" @click="$wire.set('showPaymentModal', false)" class="text-white/80 hover:text-white"><svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></x-ui.button>
-                </div>
-
-                <div class="p-6 space-y-6">
+        <x-ui.dialog wire:model="showPaymentModal" title="Procesar Pagos" maxWidth="2xl">
+            @if($showPaymentModal)
+                <div class="space-y-6">
                     <div class="text-center rounded-xl bg-surface-muted py-4 border border-border">
                         <span class="text-sm font-medium text-text-muted">Total a Pagar</span>
                         <div class="text-4xl font-black text-brand">${{ number_format($total, 2) }}</div>
@@ -159,17 +153,15 @@
                     <div class="space-y-4 max-h-64 overflow-y-auto pr-2">
                         @foreach($payments as $index => $payment)
                             <div class="flex gap-4 items-end" wire:key="payment-{{ $index }}">
-                                <div class="flex-1">
-                                    <label class="block text-xs font-bold text-text mb-1 uppercase tracking-wide">Método</label>
-                                    <select wire:model="payments.{{ $index }}.method" class="block w-full text-lg rounded-xl border-border bg-surface shadow-sm focus:border-brand px-4 py-3 border">
+                                <div class="flex-1 mb-[5px]">
+                                    <x-ui.form.select wire:model="payments.{{ $index }}.method" label="Método">
                                         <option value="efectivo">Efectivo 💵</option>
                                         <option value="tarjeta">Tarjeta 💳</option>
                                         <option value="transferencia">Transferencia 📲</option>
-                                    </select>
+                                    </x-ui.form.select>
                                 </div>
-                                <div class="flex-1">
-                                    <label class="block text-xs font-bold text-text mb-1 uppercase tracking-wide">Monto</label>
-                                    <x-ui.form.input type="number" step="0.01" wire:model.live="payments.{{ $index }}.amount" class="text-lg font-mono rounded-xl !py-3" />
+                                <div class="flex-1 mb-[5px]">
+                                    <x-ui.form.input type="number" step="0.01" wire:model.live="payments.{{ $index }}.amount" label="Monto" />
                                 </div>
                                 <button type="button" wire:click="removePaymentLine({{ $index }})" class="mb-2 p-3 rounded-lg text-danger hover:bg-danger-soft transition-colors">
                                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
@@ -185,7 +177,7 @@
                     
                     @php
                        $paidSum = collect($payments)->sum('amount');
-                       $difference = round($paidSum,2) - round($total,2);
+                       $difference = round($paidSum, 2) - round($total, 2);
                        $isSufficient = $difference >= 0;
                     @endphp
 
@@ -207,8 +199,7 @@
                         </x-ui.button>
                     </div>
                 </div>
-            </div>
-        </div>
-        @endif
+            @endif
+        </x-ui.dialog>
     @endif
 </div>

@@ -8,6 +8,11 @@ $maxWidth = [
     'lg' => 'max-w-lg',
     'xl' => 'max-w-xl',
     '2xl' => 'max-w-2xl',
+    '3xl' => 'max-w-3xl',
+    '4xl' => 'max-w-4xl',
+    '5xl' => 'max-w-5xl',
+    '7xl' => 'max-w-7xl',
+    'full' => 'max-w-full m-4',
 ][$maxWidth ?? '2xl'];
 @endphp
 
@@ -17,7 +22,7 @@ $maxWidth = [
     x-on:keydown.escape.window="show = false"
     x-show="show"
     id="{{ $id }}"
-    class="fixed inset-0 z-50 overflow-y-auto px-4 py-6 sm:px-0 sm:flex sm:items-top sm:justify-center"
+    class="fixed inset-0 z-50 overflow-y-auto px-4 py-6 sm:px-0 sm:flex flex items-center justify-center"
     style="display: none;"
 >
     <!-- Overlay -->

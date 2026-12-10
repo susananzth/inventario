@@ -6,6 +6,7 @@ namespace App\Modules\Sales\Infrastructure\Http\Livewire;
 
 use App\Modules\Sales\Application\Actions\RegisterAccountPaymentAction;
 use App\Modules\Sales\Domain\Models\AccountsReceivable;
+use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Infrastructure\Support\HasDatatable;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -16,9 +17,13 @@ final class AccountsReceivableIndex extends Component
     use HasDatatable;
 
     public bool $showPaymentModal = false;
+
     public ?int $selectedAccountId = null;
+
     public string $paymentAmount = '';
+
     public string $paymentMethod = 'efectivo';
+
     public float $maxPayable = 0;
 
     public function mount(): void
@@ -45,8 +50,8 @@ final class AccountsReceivableIndex extends Component
 
         try {
             $account = AccountsReceivable::findOrFail($this->selectedAccountId);
-            $action->execute($account, auth()->id(), (float) $this->paymentAmount, $this->paymentMethod);
-            
+            $action->execute($account, auth()->id(), Money::fromFloat((float) $this->paymentAmount), $this->paymentMethod);
+
             session()->flash('success', 'Abono registrado exitosamente.');
             $this->showPaymentModal = false;
         } catch (\Exception $e) {
@@ -58,8 +63,8 @@ final class AccountsReceivableIndex extends Component
     {
         $accounts = AccountsReceivable::with(['sale.user'])
             ->whereIn('status', ['pending', 'partial'])
-            ->when($this->search, function($q) {
-                $q->whereHas('sale', function($sq) {
+            ->when($this->search, function ($q) {
+                $q->whereHas('sale', function ($sq) {
                     $sq->where('id', 'like', "%{$this->search}%");
                 });
             })

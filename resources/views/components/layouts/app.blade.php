@@ -165,6 +165,21 @@
                 </nav>
 
                 <!-- Auth main content -->
+                <!-- Global alerts -->
+                @if(session()->has("success"))
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+                        <div class="bg-success-soft border border-success/20 text-success px-4 py-3 rounded-lg relative" role="alert">
+                            <span class="block sm:inline">{{ session("success") }}</span>
+                        </div>
+                    </div>
+                @endif
+                @if(session()->has("error"))
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+                        <div class="bg-danger-soft border border-danger/20 text-danger px-4 py-3 rounded-lg relative" role="alert">
+                            <span class="block sm:inline">{{ session("error") }}</span>
+                        </div>
+                    </div>
+                @endif
                 <main class="flex-1 max-w-7xl w-full mx-auto py-6 px-4 sm:px-6 lg:px-8">
                     {{ $slot }}
                 </main>
@@ -183,6 +198,21 @@
                         <svg x-show="!darkMode" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
                     </button>
                 </nav>
+                <!-- Global alerts -->
+                @if(session()->has("success"))
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+                        <div class="bg-success-soft border border-success/20 text-success px-4 py-3 rounded-lg relative" role="alert">
+                            <span class="block sm:inline">{{ session("success") }}</span>
+                        </div>
+                    </div>
+                @endif
+                @if(session()->has("error"))
+                    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+                        <div class="bg-danger-soft border border-danger/20 text-danger px-4 py-3 rounded-lg relative" role="alert">
+                            <span class="block sm:inline">{{ session("error") }}</span>
+                        </div>
+                    </div>
+                @endif
                 <main class="flex-1 flex flex-col justify-center">
                     {{ $slot }}
                 </main>
