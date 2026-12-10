@@ -22,7 +22,7 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained('users');
             $table->timestamp('opened_at')->useCurrent();
             $table->timestamp('closed_at')->nullable();
-            
+
             $table->decimal('opening_amount', 14, 2)->default(0);
             $table->decimal('expected_close_amount', 14, 2)->nullable();
             $table->decimal('actual_close_amount', 14, 2)->nullable();
@@ -37,12 +37,12 @@ return new class extends Migration
             $table->foreignId('cash_register_session_id')->constrained('cash_register_sessions');
             $table->foreignId('user_id')->constrained('users'); // Seller
             $table->unsignedBigInteger('customer_id')->nullable(); // Extension ready
-            
+
             $table->decimal('subtotal', 14, 2)->default(0);
             $table->decimal('discount', 14, 2)->default(0);
             $table->decimal('tax_amount', 14, 2)->default(0);
             $table->decimal('total', 14, 2)->default(0);
-            
+
             $table->enum('payment_condition', ['contado', 'credito'])->default('contado');
             $table->enum('status', ['completada', 'anulada'])->default('completada'); // Base
             $table->timestamps();
@@ -52,7 +52,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('sale_id')->constrained('sales')->cascadeOnDelete();
             $table->foreignId('variant_id')->constrained('variants');
-            
+
             $table->decimal('quantity', 14, 4);
             $table->decimal('unit_price', 14, 2);
             $table->decimal('subtotal', 14, 2);

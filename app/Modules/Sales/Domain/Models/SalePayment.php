@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Domain\Models;
 
+use App\Shared\Infrastructure\Casts\MoneyCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,7 +24,7 @@ final class SalePayment extends Model
     ];
 
     protected $casts = [
-        'amount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':amount_amount,amount_currency',
+        'amount' => MoneyCast::class.':amount_amount,amount_currency',
         'exchange_rate' => 'decimal:6',
     ];
 

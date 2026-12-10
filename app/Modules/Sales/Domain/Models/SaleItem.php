@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Domain\Models;
 
 use App\Modules\Catalog\Domain\Models\Variant;
+use App\Shared\Infrastructure\Casts\MoneyCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,8 +25,8 @@ final class SaleItem extends Model
 
     protected $casts = [
         'quantity' => 'decimal:4',
-        'unit_price' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':unit_price_amount,unit_price_currency',
-        'subtotal' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':subtotal_amount,subtotal_currency',
+        'unit_price' => MoneyCast::class.':unit_price_amount,unit_price_currency',
+        'subtotal' => MoneyCast::class.':subtotal_amount,subtotal_currency',
     ];
 
     public function sale(): BelongsTo

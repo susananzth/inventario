@@ -24,7 +24,7 @@ final class ToggleTwoFactorAction
         }
 
         $user->update([
-            'two_factor_secret' => 'STUB_SECRET_' . bin2hex(random_bytes(10)),
+            'two_factor_secret' => 'STUB_SECRET_'.bin2hex(random_bytes(10)),
             'two_factor_recovery_codes' => json_encode(['STUB-RECOVERY-1', 'STUB-RECOVERY-2', 'STUB-RECOVERY-3']),
             'two_factor_confirmed_at' => now(),
         ]);

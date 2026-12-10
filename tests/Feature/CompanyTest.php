@@ -10,6 +10,7 @@ use App\Modules\Company\Application\DTOs\BranchData;
 use App\Modules\Company\Application\DTOs\CompanyData;
 use App\Modules\Company\Domain\Models\Branch;
 use App\Modules\Company\Domain\Models\Company;
+use App\Modules\Identity\Application\PermissionResolver;
 use App\Modules\Identity\Domain\Models\Role;
 use App\Modules\Identity\Domain\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,7 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    \App\Modules\Identity\Application\PermissionResolver::clearAllCache();
+    PermissionResolver::clearAllCache();
     $this->artisan('db:seed', ['--class' => 'PermissionsSeeder']);
     $this->artisan('db:seed', ['--class' => 'RolesSeeder']);
 
@@ -112,7 +113,7 @@ test('can assign user to branches', function () {
         'company_id' => $this->company->id,
         'name' => 'Branch 1',
     ]);
-    
+
     $branch2 = Branch::create([
         'company_id' => $this->company->id,
         'name' => 'Branch 2',

@@ -17,7 +17,7 @@ final class CreateRoleAction
             'is_system' => false,
         ]);
 
-        if (!empty($data->permissionIds)) {
+        if (! empty($data->permissionIds)) {
             $role->permissions()->sync($data->permissionIds);
         }
 

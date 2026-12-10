@@ -1,9 +1,9 @@
 <?php
 
+use App\Modules\Sales\Infrastructure\Http\Livewire\AccountsReceivableIndex;
 use App\Modules\Sales\Infrastructure\Http\Livewire\PosTerminal;
 use App\Modules\Sales\Infrastructure\Http\Livewire\RegistersManage;
 use App\Modules\Sales\Infrastructure\Http\Livewire\SalesHistory;
-use App\Modules\Sales\Infrastructure\Http\Livewire\AccountsReceivableIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth'])->group(function () {

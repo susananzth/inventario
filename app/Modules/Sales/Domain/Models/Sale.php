@@ -6,6 +6,7 @@ namespace App\Modules\Sales\Domain\Models;
 
 use App\Modules\Company\Domain\Models\Branch;
 use App\Modules\Identity\Domain\Models\User;
+use App\Shared\Infrastructure\Casts\MoneyCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -33,10 +34,10 @@ final class Sale extends Model
     ];
 
     protected $casts = [
-        'subtotal' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':subtotal_amount,subtotal_currency',
-        'discount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':discount_amount,discount_currency',
-        'tax_amount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':tax_amount_value,tax_amount_currency',
-        'total' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':total_amount,total_currency',
+        'subtotal' => MoneyCast::class.':subtotal_amount,subtotal_currency',
+        'discount' => MoneyCast::class.':discount_amount,discount_currency',
+        'tax_amount' => MoneyCast::class.':tax_amount_value,tax_amount_currency',
+        'total' => MoneyCast::class.':total_amount,total_currency',
     ];
 
     public function branch(): BelongsTo

@@ -1,9 +1,9 @@
 <?php
 
+use App\Modules\Inventory\Infrastructure\Http\Livewire\EvaluationStockManager;
 use App\Modules\Inventory\Infrastructure\Http\Livewire\KardexReport;
 use App\Modules\Inventory\Infrastructure\Http\Livewire\MovementForm;
 use App\Modules\Inventory\Infrastructure\Http\Livewire\StockAlertsDashboard;
-use App\Modules\Inventory\Infrastructure\Http\Livewire\EvaluationStockManager;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth'])->group(function () {

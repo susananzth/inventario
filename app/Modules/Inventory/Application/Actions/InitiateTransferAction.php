@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Application\Actions;
 use App\Modules\Inventory\Application\DTOs\MovementData;
 use App\Modules\Inventory\Application\DTOs\TransferData;
 use App\Modules\Inventory\Domain\Models\InventoryTransfer;
+use App\Shared\Domain\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -14,14 +15,13 @@ final class InitiateTransferAction
 {
     public function __construct(
         private RegisterMovementAction $registerMovementAction
-    ) {
-    }
+    ) {}
 
     public function execute(TransferData $data): InventoryTransfer
     {
         if ($data->source_branch_id === $data->destination_branch_id) {
             throw ValidationException::withMessages([
-                'destination_branch_id' => 'La sucursal origen y destino no pueden ser la misma.'
+                'destination_branch_id' => 'La sucursal origen y destino no pueden ser la misma.',
             ]);
         }
 
@@ -49,7 +49,7 @@ final class InitiateTransferAction
                     user_id: $data->user_id,
                     type: 'out',
                     quantity: $item->quantity,
-                    cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0.0), // Cost recalculation deferred to Kardex specific cost/valuation engine or fetched from avg
+                    cost: Money::fromFloat(0.0), // Cost recalculation deferred to Kardex specific cost/valuation engine or fetched from avg
                     status: 'disponible',
                     reason: 'Transferencia despachada a sucursal destino',
                     reference: $transferItem
@@ -64,7 +64,7 @@ final class InitiateTransferAction
                     user_id: $data->user_id,
                     type: 'in',
                     quantity: $item->quantity,
-                    cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0.0),
+                    cost: Money::fromFloat(0.0),
                     status: 'en_transito',
                     reason: 'Transferencia en camino',
                     reference: $transferItem

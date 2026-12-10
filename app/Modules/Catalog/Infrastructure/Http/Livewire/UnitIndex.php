@@ -17,14 +17,14 @@ final class UnitIndex extends Component
 
     public function mount(): void
     {
-        if (!auth()->user()?->hasPermissionTo('catalog.units.view')) {
+        if (! auth()->user()?->hasPermissionTo('catalog.units.view')) {
             abort(403);
         }
     }
 
     public function deleteUnit(int $id, DeleteUnitAction $action): void
     {
-        if (!auth()->user()?->hasPermissionTo('catalog.units.delete')) {
+        if (! auth()->user()?->hasPermissionTo('catalog.units.delete')) {
             abort(403);
         }
 
@@ -42,8 +42,8 @@ final class UnitIndex extends Component
         $query = Unit::query();
 
         if ($this->search) {
-            $query->where('name', 'like', '%' . $this->search . '%')
-                  ->orWhere('short_name', 'like', '%' . $this->search . '%');
+            $query->where('name', 'like', '%'.$this->search.'%')
+                ->orWhere('short_name', 'like', '%'.$this->search.'%');
         }
 
         $query->orderBy($this->sortColumn ?? 'name', $this->sortDirection);

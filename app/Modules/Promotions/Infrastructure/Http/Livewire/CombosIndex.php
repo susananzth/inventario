@@ -29,7 +29,7 @@ final class CombosIndex extends Component
 
     public function render()
     {
-        $combos = Combo::when($this->search, fn($q) => $q->where('name', 'like', "%{$this->search}%"))
+        $combos = Combo::when($this->search, fn ($q) => $q->where('name', 'like', "%{$this->search}%"))
             ->orderBy($this->sortColumn, $this->sortDirection)
             ->paginate($this->perPage);
 

@@ -27,10 +27,10 @@ final class ModuleMenu
             $moduleItems = include $file;
             if (is_array($moduleItems)) {
                 foreach ($moduleItems as $item) {
-                    if (!empty($item['permission']) && !$user->hasPermissionTo($item['permission'])) {
+                    if (! empty($item['permission']) && ! $user->hasPermissionTo($item['permission'])) {
                         continue;
                     }
-                    
+
                     if (Route::has($item['route'])) {
                         $items[] = [
                             'label' => $item['label'],
@@ -52,7 +52,7 @@ final class ModuleMenu
         $grouped = [];
         foreach ($items as $item) {
             $groupName = $item['group'];
-            if (!isset($grouped[$groupName])) {
+            if (! isset($grouped[$groupName])) {
                 $grouped[$groupName] = [];
             }
             $grouped[$groupName][] = $item;

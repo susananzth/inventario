@@ -13,7 +13,5 @@ final class SaleReturned
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public function __construct(public readonly SaleReturn $saleReturn)
-    {
-    }
+    public function __construct(public readonly SaleReturn $saleReturn) {}
 }

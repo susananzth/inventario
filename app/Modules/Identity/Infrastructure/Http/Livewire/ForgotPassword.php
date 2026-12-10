@@ -13,6 +13,7 @@ use Livewire\Component;
 final class ForgotPassword extends Component
 {
     public string $email = '';
+
     public ?string $status = null;
 
     /**

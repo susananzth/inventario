@@ -10,7 +10,7 @@ final class CloseRegisterAction
 {
     public function execute(CashRegisterSession $session, float $actualCloseAmount, ?string $notes = null): CashRegisterSession
     {
-        // Compute expected amount. Opening + Cash sales - Withdrawals (if implemented). 
+        // Compute expected amount. Opening + Cash sales - Withdrawals (if implemented).
         // For MVP, expected = opening + cash sales
         $cashSalesCents = $session->cashRegister->branch->sales()
             ->where('cash_register_session_id', $session->id)

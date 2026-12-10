@@ -7,7 +7,7 @@ namespace App\Modules\Identity\Application\DTOs;
 final class RoleData
 {
     /**
-     * @param int[] $permissionIds
+     * @param  int[]  $permissionIds
      */
     public function __construct(
         public string $name,
@@ -16,7 +16,7 @@ final class RoleData
     ) {}
 
     /**
-     * @param array{name: string, slug: string, permission_ids?: int[]} $data
+     * @param  array{name: string, slug: string, permission_ids?: int[]}  $data
      */
     public static function fromArray(array $data): self
     {

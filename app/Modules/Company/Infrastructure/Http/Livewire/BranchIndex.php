@@ -18,16 +18,16 @@ final class BranchIndex extends Component
 
     public function mount(): void
     {
-        if (!auth()->user()?->hasPermissionTo('company.branches.view')) {
+        if (! auth()->user()?->hasPermissionTo('company.branches.view')) {
             abort(403, 'No tienes permiso para ver las sucursales.');
         }
-        
+
         $this->sortColumn = 'name';
     }
 
     public function toggleStatus(int $id, ToggleBranchStatusAction $action): void
     {
-        if (!auth()->user()?->hasPermissionTo('company.branches.edit')) {
+        if (! auth()->user()?->hasPermissionTo('company.branches.edit')) {
             abort(403);
         }
 
@@ -37,7 +37,7 @@ final class BranchIndex extends Component
 
     public function deleteBranch(int $id, DeleteBranchAction $action): void
     {
-        if (!auth()->user()?->hasPermissionTo('company.branches.delete')) {
+        if (! auth()->user()?->hasPermissionTo('company.branches.delete')) {
             abort(403);
         }
 
@@ -52,8 +52,8 @@ final class BranchIndex extends Component
         $query = Branch::query();
 
         if ($this->search) {
-            $query->where('name', 'like', '%' . $this->search . '%')
-                  ->orWhere('code', 'like', '%' . $this->search . '%');
+            $query->where('name', 'like', '%'.$this->search.'%')
+                ->orWhere('code', 'like', '%'.$this->search.'%');
         }
 
         $query->orderBy($this->sortColumn, $this->sortDirection);

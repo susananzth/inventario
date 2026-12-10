@@ -6,6 +6,7 @@ namespace App\Modules\Sales\Application\Actions;
 
 use App\Modules\Sales\Domain\Models\AccountsReceivable;
 use App\Modules\Sales\Domain\Models\Sale;
+use App\Shared\Domain\ValueObjects\Money;
 
 final class CreateAccountReceivableAction
 {
@@ -16,7 +17,7 @@ final class CreateAccountReceivableAction
             'sale_id' => $sale->id,
             'customer_id' => $sale->customer_id ?? 0, // Fallback if 0
             'total_amount' => $sale->total,
-            'paid_amount' => \App\Shared\Domain\ValueObjects\Money::fromFloat(0),
+            'paid_amount' => Money::fromFloat(0),
             'due_date' => now()->addDays(30)->toDateString(),
             'status' => 'pending',
         ]);

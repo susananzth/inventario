@@ -11,7 +11,7 @@ final class AssignBranchUsersAction
     /**
      * Sincroniza los usuarios asignados a una sucursal específica.
      *
-     * @param array<int> $userIds
+     * @param  array<int>  $userIds
      */
     public function execute(Branch $branch, array $userIds): void
     {

@@ -14,7 +14,7 @@ final class ResetPasswordData
     ) {}
 
     /**
-     * @param array{email: string, password: string, password_confirmation: string, token: string} $data
+     * @param  array{email: string, password: string, password_confirmation: string, token: string}  $data
      */
     public static function fromArray(array $data): self
     {

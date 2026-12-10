@@ -12,7 +12,7 @@ final class DeleteCategoryAction
     {
         // Nullify children references to prevent cascading deletions if desired
         $category->children()->update(['parent_id' => null]);
-        
+
         $category->delete();
     }
 }

@@ -34,7 +34,7 @@ final class PermissionsSeeder extends Seeder
             }
         }
 
-        if (!empty($permissions)) {
+        if (! empty($permissions)) {
             Permission::upsert($permissions, ['key'], ['module', 'label', 'updated_at']);
         }
     }

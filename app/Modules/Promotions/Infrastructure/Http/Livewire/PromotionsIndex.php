@@ -28,7 +28,7 @@ final class PromotionsIndex extends Component
 
     public function render()
     {
-        $promotions = Promotion::when($this->search, fn($q) => $q->where('name', 'like', "%{$this->search}%"))
+        $promotions = Promotion::when($this->search, fn ($q) => $q->where('name', 'like', "%{$this->search}%"))
             ->orderBy($this->sortColumn, $this->sortDirection)
             ->paginate($this->perPage);
 

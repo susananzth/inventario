@@ -1,11 +1,11 @@
 <?php
 
-use App\Modules\Promotions\Infrastructure\Http\Livewire\CombosIndex;
 use App\Modules\Promotions\Infrastructure\Http\Livewire\CombosForm;
-use App\Modules\Promotions\Infrastructure\Http\Livewire\CouponsIndex;
+use App\Modules\Promotions\Infrastructure\Http\Livewire\CombosIndex;
 use App\Modules\Promotions\Infrastructure\Http\Livewire\CouponsForm;
-use App\Modules\Promotions\Infrastructure\Http\Livewire\PromotionsIndex;
+use App\Modules\Promotions\Infrastructure\Http\Livewire\CouponsIndex;
 use App\Modules\Promotions\Infrastructure\Http\Livewire\PromotionsForm;
+use App\Modules\Promotions\Infrastructure\Http\Livewire\PromotionsIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth'])->group(function () {

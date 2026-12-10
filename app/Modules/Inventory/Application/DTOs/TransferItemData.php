@@ -10,6 +10,5 @@ final class TransferItemData
         public readonly int $variant_id,
         public readonly ?int $batch_id,
         public readonly float $quantity,
-    ) {
-    }
+    ) {}
 }

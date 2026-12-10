@@ -15,10 +15,15 @@ use Livewire\Component;
 final class CombosForm extends Component
 {
     public ?int $editingId = null;
+
     public string $name = '';
+
     public string $sku = '';
+
     public string $price = '';
+
     public bool $isActive = true;
+
     public array $comboItems = [];
 
     public function mount(?int $id = null): void
@@ -34,9 +39,9 @@ final class CombosForm extends Component
                 $this->comboItems[] = ['variant_id' => $item->variant_id, 'quantity' => (float) $item->quantity];
             }
         }
-        
-        if(empty($this->comboItems)){
-           $this->addEmptyItem();
+
+        if (empty($this->comboItems)) {
+            $this->addEmptyItem();
         }
     }
 
@@ -53,29 +58,30 @@ final class CombosForm extends Component
             'price' => 'required|numeric|min:0',
             'isActive' => 'boolean',
         ]);
-        
+
         $combo = Combo::updateOrCreate(
             ['id' => $this->editingId],
             [
                 'name' => $this->name,
                 'sku' => $this->sku,
-                'price' => Money::fromFloat((float)$this->price, config('app.currency', 'PEN')),
+                'price' => Money::fromFloat((float) $this->price, config('app.currency', 'PEN')),
                 'is_active' => $this->isActive,
             ]
         );
 
         ComboItem::where('combo_id', $combo->id)->delete();
-        foreach($this->comboItems as $item) {
-            if (!empty($item['variant_id']) && (float)$item['quantity'] > 0) {
+        foreach ($this->comboItems as $item) {
+            if (! empty($item['variant_id']) && (float) $item['quantity'] > 0) {
                 ComboItem::create([
                     'combo_id' => $combo->id,
                     'variant_id' => $item['variant_id'],
-                    'quantity' => (float)$item['quantity']
+                    'quantity' => (float) $item['quantity'],
                 ]);
             }
         }
 
         session()->flash('success', 'Combo guardado exitosamente.');
+
         return redirect()->route('promotions.combos');
     }
 

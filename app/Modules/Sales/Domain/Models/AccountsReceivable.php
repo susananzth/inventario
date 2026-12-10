@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Domain\Models;
 
+use App\Shared\Infrastructure\Casts\MoneyCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,8 +24,8 @@ final class AccountsReceivable extends Model
     ];
 
     protected $casts = [
-        'total_amount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':total_amount_value,total_amount_currency',
-        'paid_amount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':paid_amount_value,paid_amount_currency',
+        'total_amount' => MoneyCast::class.':total_amount_value,total_amount_currency',
+        'paid_amount' => MoneyCast::class.':paid_amount_value,paid_amount_currency',
         'due_date' => 'date',
     ];
 

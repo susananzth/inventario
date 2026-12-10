@@ -11,9 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 final class CreateProductAction
 {
-    public function __construct(private CreateVariantAction $createVariantAction)
-    {
-    }
+    public function __construct(private CreateVariantAction $createVariantAction) {}
 
     public function execute(ProductData $data): Product
     {
