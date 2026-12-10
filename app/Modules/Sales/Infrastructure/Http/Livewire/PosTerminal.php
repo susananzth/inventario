@@ -8,14 +8,17 @@ use App\Modules\Catalog\Domain\Models\Variant;
 use App\Modules\Promotions\Domain\Models\Combo;
 use App\Modules\Promotions\Domain\Models\Coupon;
 use App\Modules\Sales\Application\Actions\CreateSaleAction;
+use App\Modules\Sales\Application\Actions\OpenRegisterAction;
 use App\Modules\Sales\Application\Actions\PriceCartAction;
 use App\Modules\Sales\Application\DTOs\PricedCart;
 use App\Modules\Sales\Application\DTOs\SaleData;
 use App\Modules\Sales\Application\DTOs\SaleItemData;
 use App\Modules\Sales\Application\DTOs\SalePaymentData;
+use App\Modules\Sales\Domain\Models\CashRegister;
 use App\Modules\Sales\Domain\Models\CashRegisterSession;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Infrastructure\Support\RequiresPermission;
+use App\Shared\Infrastructure\Tenancy\TenantRule;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -28,6 +31,7 @@ use Livewire\Component;
 /**
  * @property-read PricedCart $priced
  * @property-read CashRegisterSession|null $activeSession
+ * @property-read Collection<int, CashRegister> $availableRegisters
  * @property-read Collection<int, Variant|Combo> $catalog
  */
 #[Layout('components.layouts.app')]
@@ -57,6 +61,11 @@ final class PosTerminal extends Component
     public string $searchQuery = '';
 
     public ?string $couponCode = null;
+
+    /** Apertura de caja dentro del mismo flujo del POS. */
+    public ?int $registerId = null;
+
+    public string $openingAmount = '0.00';
 
     public ?string $appliedCoupon = null;
 
@@ -113,9 +122,11 @@ final class PosTerminal extends Component
 
         $variants = Variant::with('product')
             ->when($term !== '', function ($query) use ($like, $term) {
-                $query->whereHas('product', fn ($q) => $q->where('name', 'like', $like))
-                    ->orWhere('sku', 'like', $like)
-                    ->orWhere('barcode', $term);
+                $query->where(function ($q) use ($like, $term) {
+                    $q->whereHas('product', fn ($p) => $p->where('name', 'like', $like))
+                        ->orWhere('sku', 'like', $like)
+                        ->orWhere('barcode', $term);
+                });
             })
             ->take(15)->get();
 
@@ -145,6 +156,72 @@ final class PosTerminal extends Component
         ];
 
         $this->tryReplaceCart($next);
+    }
+
+    /**
+     * Código leído con la pistola, la cámara o escrito y confirmado con Enter.
+     * Solo coincidencia exacta de código de barras, SKU o QR; si no hay, se avisa.
+     */
+    public function scanCode(string $code): void
+    {
+        $code = trim($code);
+
+        if ($code === '') {
+            return;
+        }
+
+        $variantId = Variant::query()
+            ->where(fn ($q) => $q->where('barcode', $code)->orWhere('sku', $code)->orWhere('qr_code', $code))
+            ->value('id');
+
+        if ($variantId === null) {
+            $this->resetErrorBag();
+            $this->addError('pos', "No hay ningún producto con el código {$code}.");
+
+            return;
+        }
+
+        $this->searchQuery = '';
+        $this->addToCart('variant', (int) $variantId);
+    }
+
+    public function openRegister(OpenRegisterAction $action): void
+    {
+        $this->requirePermission('sales.registers.manage');
+        $this->resetErrorBag();
+
+        $this->validate([
+            'registerId' => ['required', TenantRule::exists('cash_registers')],
+            'openingAmount' => ['required', 'numeric', 'min:0'],
+        ], [], ['registerId' => 'caja', 'openingAmount' => 'monto inicial']);
+
+        try {
+            $register = CashRegister::findOrFail($this->registerId);
+            $session = $action->execute($register, (int) auth()->id(), (float) $this->openingAmount);
+            $this->sessionId = $session->id;
+            unset($this->activeSession);
+        } catch (ValidationException $e) {
+            $this->addError('open', (string) collect($e->errors())->flatten()->first());
+        }
+    }
+
+    /** Cajas activas de las sucursales del usuario, para abrir turno desde el POS. */
+    #[Computed]
+    public function availableRegisters(): Collection
+    {
+        return CashRegister::query()
+            ->with('branch')
+            ->whereIn('branch_id', auth()->user()->branches()->pluck('branch_id'))
+            ->where('is_active', true)
+            ->get();
+    }
+
+    /** Monto rápido para una línea de pago (botón «Exacto» o billete). */
+    public function setPaymentAmount(int $index, float $amount): void
+    {
+        if (isset($this->payments[$index]) && $amount >= 0) {
+            $this->payments[$index]['amount'] = round($amount, 2);
+        }
     }
 
     public function removeFromCart(string $key): void
