@@ -14,7 +14,7 @@ final class CreateVariantAction
     public function execute(Product $product, VariantData $data): Variant
     {
         $sku = $data->sku;
-        
+
         // Auto-generate SKU if not provided
         if (empty($sku)) {
             $sku = strtoupper(Str::random(10));

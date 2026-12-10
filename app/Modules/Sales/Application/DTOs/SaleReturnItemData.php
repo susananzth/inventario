@@ -10,6 +10,5 @@ final class SaleReturnItemData
         public readonly int $sale_item_id,
         public readonly float $quantity,
         public readonly string $inventory_condition // 'disponible', 'danado', 'en_evaluacion'
-    ) {
-    }
+    ) {}
 }

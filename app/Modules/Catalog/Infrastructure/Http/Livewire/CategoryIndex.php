@@ -17,14 +17,14 @@ final class CategoryIndex extends Component
 
     public function mount(): void
     {
-        if (!auth()->user()?->hasPermissionTo('catalog.categories.view')) {
+        if (! auth()->user()?->hasPermissionTo('catalog.categories.view')) {
             abort(403);
         }
     }
 
     public function deleteCategory(int $id, DeleteCategoryAction $action): void
     {
-        if (!auth()->user()?->hasPermissionTo('catalog.categories.delete')) {
+        if (! auth()->user()?->hasPermissionTo('catalog.categories.delete')) {
             abort(403);
         }
 
@@ -38,7 +38,7 @@ final class CategoryIndex extends Component
         $query = Category::query()->with('parent');
 
         if ($this->search) {
-            $query->where('name', 'like', '%' . $this->search . '%');
+            $query->where('name', 'like', '%'.$this->search.'%');
         }
 
         $query->orderBy($this->sortColumn ?? 'name', $this->sortDirection);

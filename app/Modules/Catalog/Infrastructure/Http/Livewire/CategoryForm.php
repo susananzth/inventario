@@ -15,15 +15,17 @@ use Livewire\Component;
 final class CategoryForm extends Component
 {
     public ?Category $category = null;
+
     public bool $isEdit = false;
 
     public string $name = '';
+
     public ?int $parent_id = null;
 
     public function mount(?int $id = null): void
     {
         if ($id !== null) {
-            if (!auth()->user()?->hasPermissionTo('catalog.categories.edit')) {
+            if (! auth()->user()?->hasPermissionTo('catalog.categories.edit')) {
                 abort(403);
             }
             $this->category = Category::findOrFail($id);
@@ -31,7 +33,7 @@ final class CategoryForm extends Component
             $this->name = $this->category->name;
             $this->parent_id = $this->category->parent_id;
         } else {
-            if (!auth()->user()?->hasPermissionTo('catalog.categories.create')) {
+            if (! auth()->user()?->hasPermissionTo('catalog.categories.create')) {
                 abort(403);
             }
         }
@@ -48,9 +50,10 @@ final class CategoryForm extends Component
     public function save(CreateCategoryAction $create, UpdateCategoryAction $update)
     {
         $this->validate();
-        
+
         if ($this->isEdit && $this->parent_id === $this->category->id) {
             $this->addError('parent_id', 'Una categoría no puede ser padre de sí misma.');
+
             return;
         }
 

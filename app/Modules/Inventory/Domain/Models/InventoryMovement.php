@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Domain\Models;
 use App\Modules\Catalog\Domain\Models\Variant;
 use App\Modules\Company\Domain\Models\Branch;
 use App\Modules\Identity\Domain\Models\User;
+use App\Shared\Infrastructure\Casts\MoneyCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,7 +33,7 @@ final class InventoryMovement extends Model
 
     protected $casts = [
         'quantity' => 'decimal:4',
-        'cost' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':cost_amount,cost_currency',
+        'cost' => MoneyCast::class.':cost_amount,cost_currency',
     ];
 
     public function branch(): BelongsTo

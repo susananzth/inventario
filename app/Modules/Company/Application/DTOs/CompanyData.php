@@ -11,8 +11,7 @@ final class CompanyData
         public readonly ?string $fiscal_number,
         public readonly string $base_currency,
         public readonly ?string $fiscal_regime,
-    ) {
-    }
+    ) {}
 
     public static function fromArray(array $data): self
     {

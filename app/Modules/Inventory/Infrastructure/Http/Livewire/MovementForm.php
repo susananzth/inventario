@@ -15,16 +15,22 @@ use Livewire\Component;
 final class MovementForm extends Component
 {
     public string $type = 'in'; // in, out
+
     public ?int $branch_id = null;
+
     public ?int $variant_id = null;
+
     public ?int $batch_id = null;
+
     public string $status = 'disponible'; // disponible, danado
+
     public string $quantity = '';
+
     public string $reason = '';
 
     public function mount(): void
     {
-        if (!auth()->user()?->hasPermissionTo('inventory.movements.create')) {
+        if (! auth()->user()?->hasPermissionTo('inventory.movements.create')) {
             abort(403);
         }
     }
@@ -59,6 +65,7 @@ final class MovementForm extends Component
             ));
 
             session()->flash('success', 'Movimiento registrado correctamente.');
+
             return redirect()->route('inventory.kardex');
         } catch (\Exception $e) {
             $this->addError('quantity', $e->getMessage());

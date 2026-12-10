@@ -14,13 +14,16 @@ use Livewire\Component;
 final class Settings extends Component
 {
     public string $name = '';
+
     public ?string $fiscal_number = null;
+
     public string $base_currency = 'USD';
+
     public ?string $fiscal_regime = null;
 
     public function mount(): void
     {
-        if (!auth()->user()?->hasPermissionTo('company.settings.view')) {
+        if (! auth()->user()?->hasPermissionTo('company.settings.view')) {
             abort(403, 'No tienes permiso para ver la configuración de la empresa.');
         }
 
@@ -45,7 +48,7 @@ final class Settings extends Component
 
     public function save(UpdateCompanyAction $action)
     {
-        if (!auth()->user()?->hasPermissionTo('company.settings.edit')) {
+        if (! auth()->user()?->hasPermissionTo('company.settings.edit')) {
             abort(403, 'No tienes permiso para editar la configuración.');
         }
 

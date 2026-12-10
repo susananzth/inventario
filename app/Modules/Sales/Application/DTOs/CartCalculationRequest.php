@@ -10,6 +10,5 @@ final class CartCalculationRequest
     public function __construct(
         public readonly array $items,
         public readonly ?string $couponCode = null
-    ) {
-    }
+    ) {}
 }

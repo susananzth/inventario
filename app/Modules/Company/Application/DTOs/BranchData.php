@@ -11,8 +11,7 @@ final class BranchData
         public readonly ?string $code,
         public readonly ?string $address,
         public readonly bool $is_active,
-    ) {
-    }
+    ) {}
 
     public static function fromArray(array $data): self
     {

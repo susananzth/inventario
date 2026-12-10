@@ -10,8 +10,7 @@ final class VariantData
         public readonly ?string $sku, // Can be null if we auto-generate
         public readonly ?string $barcode,
         public readonly ?array $attributes,
-    ) {
-    }
+    ) {}
 
     public static function fromArray(array $data): self
     {

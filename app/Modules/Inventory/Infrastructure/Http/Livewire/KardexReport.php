@@ -15,15 +15,17 @@ final class KardexReport extends Component
     use HasDatatable;
 
     public string $statusFilter = 'disponible';
+
     public ?int $branchFilter = null;
+
     public ?int $variantFilter = null;
 
     public function mount(): void
     {
-        if (!auth()->user()?->hasPermissionTo('inventory.kardex.view')) {
+        if (! auth()->user()?->hasPermissionTo('inventory.kardex.view')) {
             abort(403);
         }
-        
+
         $this->sortColumn = 'created_at';
         $this->sortDirection = 'desc';
     }

@@ -13,8 +13,8 @@ final class UpdateCompanyAction
     {
         $company = Company::first();
 
-        if (!$company) {
-            $company = new Company();
+        if (! $company) {
+            $company = new Company;
         }
 
         $company->fill([

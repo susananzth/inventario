@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Promotions\Domain\Models;
 
+use App\Shared\Infrastructure\Casts\MoneyCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -25,9 +26,9 @@ final class Coupon extends Model
     ];
 
     protected $casts = [
-        'discount_amount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':discount_amount,discount_currency',
+        'discount_amount' => MoneyCast::class.':discount_amount,discount_currency',
         'discount_percentage' => 'decimal:2',
-        'min_cart_amount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':min_cart_amount_value,min_cart_amount_currency',
+        'min_cart_amount' => MoneyCast::class.':min_cart_amount_value,min_cart_amount_currency',
         'expires_at' => 'datetime',
         'is_active' => 'boolean',
     ];

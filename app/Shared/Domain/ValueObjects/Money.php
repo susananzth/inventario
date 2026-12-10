@@ -42,12 +42,14 @@ final class Money
     public function add(Money $other): self
     {
         $this->ensureSameCurrency($other);
+
         return new self($this->amount + $other->amount, $this->currency);
     }
 
     public function subtract(Money $other): self
     {
         $this->ensureSameCurrency($other);
+
         return new self($this->amount - $other->amount, $this->currency);
     }
 
@@ -63,13 +65,13 @@ final class Money
 
     private function ensureSameCurrency(Money $other): void
     {
-        if (!$this->isSameCurrency($other)) {
+        if (! $this->isSameCurrency($other)) {
             throw new InvalidArgumentException("Currency mismatch: {$this->currency} != {$other->currency}");
         }
     }
 
     public function format(): string
     {
-        return $this->currency . ' ' . number_format($this->toFloat(), 2);
+        return $this->currency.' '.number_format($this->toFloat(), 2);
     }
 }

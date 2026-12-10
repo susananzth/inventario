@@ -28,7 +28,7 @@ final class CouponsIndex extends Component
 
     public function render()
     {
-        $coupons = Coupon::when($this->search, fn($q) => $q->where('code', 'like', "%{$this->search}%"))
+        $coupons = Coupon::when($this->search, fn ($q) => $q->where('code', 'like', "%{$this->search}%"))
             ->orderBy($this->sortColumn, $this->sortDirection)
             ->paginate($this->perPage);
 
