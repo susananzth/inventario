@@ -3,6 +3,7 @@
 use App\Modules\Catalog\Infrastructure\Http\Livewire\CategoryForm;
 use App\Modules\Catalog\Infrastructure\Http\Livewire\CategoryIndex;
 use App\Modules\Catalog\Infrastructure\Http\Livewire\ProductForm;
+use App\Modules\Catalog\Infrastructure\Http\Livewire\ProductImport;
 use App\Modules\Catalog\Infrastructure\Http\Livewire\ProductIndex;
 use App\Modules\Catalog\Infrastructure\Http\Livewire\StartWizard;
 use App\Modules\Catalog\Infrastructure\Http\Livewire\UnitForm;
@@ -24,6 +25,7 @@ Route::middleware(['web', 'auth'])->group(function () {
 
     // Productos
     Route::get('/catalog/products', ProductIndex::class)->name('catalog.products');
+    Route::get('/catalog/products/import', ProductImport::class)->name('catalog.products.import');
     Route::get('/catalog/products/create', ProductForm::class)->name('catalog.products.create');
     Route::get('/catalog/products/{id}/edit', ProductForm::class)->name('catalog.products.edit');
 });

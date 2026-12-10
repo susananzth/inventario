@@ -91,3 +91,29 @@ test('quick cash amounts fill the payment line', function () {
         ->call('setPaymentAmount', 0, -5)
         ->assertSet('payments.0.amount', 20.0);
 });
+
+test('a product that is not in the catalog is created from the pos and added to the ticket', function () {
+    $before = Variant::count();
+
+    Livewire::actingAs($this->cashier)->test(PosTerminal::class)
+        ->set('registerId', $this->register->id)->call('openRegister')
+        ->set('searchQuery', 'Chicle')
+        ->call('openQuickCreate')
+        ->assertSet('quickName', 'Chicle')
+        ->set('quickPrice', '0.50')
+        ->call('quickCreate')
+        ->assertHasNoErrors()
+        ->assertSet('showQuickCreate', false)
+        ->assertSet('searchQuery', '');
+
+    $variant = Variant::latest('id')->first();
+    expect(Variant::count())->toBe($before + 1)->and($variant->price->toFloat())->toBe(0.5);
+});
+
+test('quick create rejects a missing price and a repeated barcode', function () {
+    Livewire::actingAs($this->cashier)->test(PosTerminal::class)
+        ->set('registerId', $this->register->id)->call('openRegister')
+        ->set('quickName', 'Algo')->set('quickPrice', '0')->set('quickBarcode', '7750001')
+        ->call('quickCreate')
+        ->assertHasErrors(['quickPrice', 'quickBarcode']);
+});

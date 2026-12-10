@@ -100,6 +100,9 @@
                     @empty
                         <div class="col-span-full py-12 text-center text-text-muted text-lg">
                             No se encontraron productos coincidentes.
+                            @if (trim($searchQuery) !== '' && auth()->user()->hasPermissionTo('catalog.products.create'))
+                                <button type="button" wire:click="openQuickCreate" class="block mx-auto mt-3 rounded-xl bg-brand text-white font-bold px-6 py-3">Crear «{{ \Illuminate\Support\Str::limit($searchQuery, 30) }}» y vender</button>
+                            @endif
                             @if (trim($searchQuery) === '' && Route::has('start'))
                                 <a href="{{ route('start') }}" class="block mt-3 text-brand font-bold">¿Empezando? Carga productos de ejemplo</a>
                             @endif
@@ -203,6 +206,20 @@
                 </div>
             </aside>
         </main>
+
+
+        <!-- Alta rápida de producto -->
+        <x-ui.dialog wire:model="showQuickCreate" title="Producto nuevo" maxWidth="md">
+            <form wire:submit="quickCreate" class="space-y-4">
+                <x-ui.form.input wire:model="quickName" label="Nombre" />
+                @error('quickName') <span class="text-danger text-sm block">{{ $message }}</span> @enderror
+                <x-ui.form.input type="number" step="0.01" min="0" inputmode="decimal" wire:model="quickPrice" label="Precio de venta" />
+                @error('quickPrice') <span class="text-danger text-sm block">{{ $message }}</span> @enderror
+                <x-ui.form.input wire:model="quickBarcode" label="Código de barras (opcional)" />
+                @error('quickBarcode') <span class="text-danger text-sm block">{{ $message }}</span> @enderror
+                <x-ui.button type="submit" class="w-full font-bold text-lg !py-3" wire:loading.attr="disabled" wire:target="quickCreate">Guardar y agregar al ticket</x-ui.button>
+            </form>
+        </x-ui.dialog>
 
         <!-- Payment Modal -->
         <x-ui.dialog wire:model="showPaymentModal" title="Procesar Pagos" maxWidth="2xl">

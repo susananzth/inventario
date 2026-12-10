@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Infrastructure\Http\Livewire;
 
+use App\Modules\Catalog\Application\Actions\QuickCreateProductAction;
 use App\Modules\Catalog\Domain\Models\Variant;
 use App\Modules\Promotions\Domain\Models\Combo;
 use App\Modules\Promotions\Domain\Models\Coupon;
@@ -61,6 +62,15 @@ final class PosTerminal extends Component
     public string $searchQuery = '';
 
     public ?string $couponCode = null;
+
+    /** Alta rápida de un producto que no está en el catálogo, sin salir de la venta. */
+    public bool $showQuickCreate = false;
+
+    public string $quickName = '';
+
+    public string $quickPrice = '';
+
+    public string $quickBarcode = '';
 
     /** Apertura de caja dentro del mismo flujo del POS. */
     public ?int $registerId = null;
@@ -183,6 +193,34 @@ final class PosTerminal extends Component
 
         $this->searchQuery = '';
         $this->addToCart('variant', (int) $variantId);
+    }
+
+    public function openQuickCreate(): void
+    {
+        $this->requirePermission('catalog.products.create');
+        $this->resetErrorBag();
+        $this->quickName = trim($this->searchQuery);
+        $this->quickBarcode = ctype_digit($this->quickName) && strlen($this->quickName) >= 6 ? $this->quickName : '';
+        $this->quickName = $this->quickBarcode !== '' ? '' : $this->quickName;
+        $this->quickPrice = '';
+        $this->showQuickCreate = true;
+    }
+
+    public function quickCreate(QuickCreateProductAction $action): void
+    {
+        $this->requirePermission('catalog.products.create');
+
+        $this->validate([
+            'quickName' => ['required', 'string', 'max:150'],
+            'quickPrice' => ['required', 'numeric', 'gt:0', 'max:99999999'],
+            'quickBarcode' => ['nullable', 'string', 'max:64', TenantRule::unique('variants', 'barcode')],
+        ], [], ['quickName' => 'nombre', 'quickPrice' => 'precio', 'quickBarcode' => 'código de barras']);
+
+        $variant = $action->execute($this->quickName, (float) $this->quickPrice, $this->quickBarcode ?: null);
+
+        $this->showQuickCreate = false;
+        $this->searchQuery = '';
+        $this->addToCart('variant', $variant->id);
     }
 
     public function openRegister(OpenRegisterAction $action): void
