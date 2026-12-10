@@ -71,3 +71,9 @@ test('the browser cannot inject rows into the import', function () {
     Livewire::actingAs($this->user)->test(ProductImport::class)
         ->set('valid', [['name' => 'Hack', 'price' => 1.0]]);
 })->throws(Exception::class, 'Cannot update locked property');
+
+test('rows with more cells than columns do not break the import', function () {
+    $report = resolve(ImportProductsCsvAction::class)->analyze(($this->csv)("nombre,precio\nSal,2,sobrante,otro\n"));
+
+    expect($report['valid'])->toHaveCount(1);
+});

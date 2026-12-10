@@ -20,7 +20,7 @@ final class ProductImport extends Component
     use WithFileUploads;
 
     /** @var TemporaryUploadedFile|null */
-    public $file = null;
+    public $file;
 
     /** Filas ya validadas por el servidor; el navegador no puede cambiarlas. */
     #[Locked]

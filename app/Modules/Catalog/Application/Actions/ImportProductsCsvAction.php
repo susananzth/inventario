@@ -52,7 +52,7 @@ final readonly class ImportProductsCsvAction
         while (($raw = fgetcsv($handle, 0, $delimiter, '"', '')) !== false) {
             $line++;
 
-            if ($raw === [null] || implode('', array_map('trim', $raw)) === '') {
+            if ($raw === [null] || implode('', array_map(trim(...), $raw)) === '') {
                 continue;
             }
 
@@ -61,7 +61,8 @@ final readonly class ImportProductsCsvAction
                 break;
             }
 
-            $row = array_combine($columns, array_pad(array_map('trim', $raw), count($columns), '')) ?: [];
+            $cells = array_slice(array_pad(array_map(trim(...), $raw), count($columns), ''), 0, count($columns));
+            $row = array_combine($columns, $cells);
             $problem = $this->validate($row, $seenSku, $seenBarcode);
 
             if ($problem !== null) {
