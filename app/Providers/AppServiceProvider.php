@@ -7,10 +7,13 @@ use App\Modules\Company\Infrastructure\EloquentCompanyRegistrar;
 use App\Modules\Company\Infrastructure\EloquentCompanySettingsProvider;
 use App\Modules\Inventory\Application\Listeners\DecrementStockFromSaleListener;
 use App\Modules\Inventory\Application\Listeners\IncrementStockFromReturnListener;
+use App\Modules\Sales\Application\Listeners\RequestFiscalDocumentListener;
 use App\Modules\Sales\Domain\Events\SaleCreated;
 use App\Modules\Sales\Domain\Events\SaleReturned;
+use App\Modules\Sales\Infrastructure\EloquentFiscalSaleSource;
 use App\Shared\Application\Contracts\CompanyRegistrar;
 use App\Shared\Application\Contracts\CompanySettingsProvider;
+use App\Shared\Application\Contracts\FiscalSaleSource;
 use App\Shared\Application\Contracts\QuickProductCreator;
 use App\Shared\Infrastructure\Tenancy\TenantContext;
 use Illuminate\Auth\Events\Authenticated;
@@ -28,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(TenantContext::class);
         $this->app->bind(CompanyRegistrar::class, EloquentCompanyRegistrar::class);
         $this->app->bind(QuickProductCreator::class, CatalogQuickProductCreator::class);
+        $this->app->bind(FiscalSaleSource::class, EloquentFiscalSaleSource::class);
 
         $this->app->bind(
             CompanySettingsProvider::class,
@@ -50,6 +54,10 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(
             SaleCreated::class,
             DecrementStockFromSaleListener::class
+        );
+        Event::listen(
+            SaleCreated::class,
+            RequestFiscalDocumentListener::class
         );
         Event::listen(
             SaleReturned::class,

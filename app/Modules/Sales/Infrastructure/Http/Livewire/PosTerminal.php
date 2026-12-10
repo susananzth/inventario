@@ -16,7 +16,12 @@ use App\Modules\Sales\Application\DTOs\SaleItemData;
 use App\Modules\Sales\Application\DTOs\SalePaymentData;
 use App\Modules\Sales\Domain\Models\CashRegister;
 use App\Modules\Sales\Domain\Models\CashRegisterSession;
+use App\Shared\Application\Contracts\CompanySettingsProvider;
+use App\Shared\Application\Contracts\FiscalDocumentIssuer;
 use App\Shared\Application\Contracts\QuickProductCreator;
+use App\Shared\Application\DTOs\CompanySettings;
+use App\Shared\Application\DTOs\FiscalSaleData;
+use App\Shared\Domain\ValueObjects\CustomerDocument;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Infrastructure\Support\RequiresPermission;
 use App\Shared\Infrastructure\Tenancy\TenantRule;
@@ -34,6 +39,7 @@ use Livewire\Component;
  * @property-read CashRegisterSession|null $activeSession
  * @property-read Collection<int, CashRegister> $availableRegisters
  * @property-read Collection<int, Variant|Combo> $catalog
+ * @property-read bool $fiscalEnabled
  */
 #[Layout('components.layouts.app')]
 final class PosTerminal extends Component
@@ -82,6 +88,17 @@ final class PosTerminal extends Component
     /** Clave única del intento de cobro: evita ventas duplicadas por doble toque. */
     #[Locked]
     public string $checkoutKey = '';
+
+    /** Comprobante pedido: '' (ninguno), boleta o factura. */
+    public string $receiptType = '';
+
+    public string $customerDocType = CustomerDocument::NONE;
+
+    public string $customerDocNumber = '';
+
+    public string $customerName = '';
+
+    public string $customerAddress = '';
 
     public function mount(): void
     {
@@ -322,10 +339,44 @@ final class PosTerminal extends Component
         $this->refreshPrices();
     }
 
+    /** La empresa emite comprobantes electrónicos: el cobro ofrece boleta o factura. */
+    #[Computed]
+    public function fiscalEnabled(): bool
+    {
+        return resolve(FiscalDocumentIssuer::class)->isEnabled();
+    }
+
+    /** Con «comprobante en todas las ventas» no se puede cobrar sin boleta o factura. */
+    public function receiptRequired(): bool
+    {
+        return $this->fiscalEnabled
+            && resolve(CompanySettingsProvider::class)->current()->receiptMode === CompanySettings::RECEIPT_ALWAYS;
+    }
+
+    public function setReceiptType(string $type): void
+    {
+        if (! in_array($type, ['', FiscalSaleData::RECEIPT_BOLETA, FiscalSaleData::RECEIPT_FACTURA], true)
+            || ($type === '' && $this->receiptRequired())) {
+            return;
+        }
+
+        $this->receiptType = $type;
+        $this->customerDocType = match ($type) {
+            FiscalSaleData::RECEIPT_FACTURA => CustomerDocument::RUC,
+            FiscalSaleData::RECEIPT_BOLETA => $this->customerDocType === CustomerDocument::RUC ? CustomerDocument::NONE : $this->customerDocType,
+            default => CustomerDocument::NONE,
+        };
+        $this->resetErrorBag('customer');
+    }
+
     public function openPayment(): void
     {
         if ($this->cart === []) {
             return;
+        }
+
+        if ($this->receiptType === '' && $this->receiptRequired()) {
+            $this->setReceiptType(FiscalSaleData::RECEIPT_BOLETA);
         }
 
         $this->payments = [['method' => 'efectivo', 'amount' => $this->priced->totals->finalTotal->toFloat()]];
@@ -386,7 +437,9 @@ final class PosTerminal extends Component
                 }
             }
 
-            DB::transaction(function () use ($action, $session, $totals, $items, $paymentData) {
+            $receipt = $this->receiptData();
+
+            DB::transaction(function () use ($action, $session, $totals, $items, $paymentData, $receipt) {
                 $sale = $action->execute(new SaleData(
                     branch_id: $session->cashRegister->branch_id,
                     cash_register_session_id: $session->id,
@@ -400,6 +453,11 @@ final class PosTerminal extends Component
                     items: $items,
                     payments: $paymentData,
                     idempotency_key: $this->checkoutKey,
+                    receipt_type: $receipt['type'],
+                    customer_doc_type: $receipt['doc_type'],
+                    customer_doc_number: $receipt['doc_number'],
+                    customer_name: $receipt['name'],
+                    customer_address: $receipt['address'],
                 ));
 
                 $this->registerCouponUsage($sale->id);
@@ -408,7 +466,9 @@ final class PosTerminal extends Component
             $this->resetCheckout();
             session()->flash('success', 'Venta registrada.');
         } catch (ValidationException $e) {
-            $this->addError('pos', collect($e->errors())->flatten()->first());
+            // Los datos del cliente se corrigen en la misma hoja de cobro.
+            $key = array_key_exists('customer', $e->errors()) ? 'customer' : 'pos';
+            $this->addError($key, collect($e->errors())->flatten()->first());
         }
     }
 
@@ -454,8 +514,48 @@ final class PosTerminal extends Component
         }
     }
 
+    /**
+     * Comprobante y comprador de la venta. Fiscal vuelve a validar al numerar; aquí se
+     * revisa antes para no tocar caja ni stock con un documento mal escrito.
+     *
+     * @return array{type: ?string, doc_type: ?string, doc_number: ?string, name: ?string, address: ?string}
+     *
+     * @throws ValidationException
+     */
+    private function receiptData(): array
+    {
+        $type = $this->fiscalEnabled && $this->receiptType !== '' ? $this->receiptType : null;
+
+        if ($type === null && $this->receiptRequired()) {
+            $type = FiscalSaleData::RECEIPT_BOLETA;
+        }
+
+        if ($type === null) {
+            return ['type' => null, 'doc_type' => null, 'doc_number' => null, 'name' => null, 'address' => null];
+        }
+
+        $docType = $type === FiscalSaleData::RECEIPT_FACTURA ? CustomerDocument::RUC : $this->customerDocType;
+
+        try {
+            $document = $docType === CustomerDocument::NONE && trim($this->customerDocNumber) === ''
+                ? CustomerDocument::none()
+                : CustomerDocument::of($docType === CustomerDocument::NONE ? CustomerDocument::DNI : $docType, $this->customerDocNumber);
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['customer' => $e->getMessage()]);
+        }
+
+        return [
+            'type' => $type,
+            'doc_type' => $document->type,
+            'doc_number' => $document->number,
+            'name' => $document->isIdentified() ? mb_substr(trim($this->customerName), 0, 255) : null,
+            'address' => $type === FiscalSaleData::RECEIPT_FACTURA ? (mb_substr(trim($this->customerAddress), 0, 255) ?: null) : null,
+        ];
+    }
+
     private function resetCheckout(): void
     {
+        $this->reset('receiptType', 'customerDocType', 'customerDocNumber', 'customerName', 'customerAddress');
         $this->cart = [];
         $this->payments = [['method' => 'efectivo', 'amount' => 0]];
         $this->couponCode = null;

@@ -52,6 +52,11 @@ final class CreateSaleAction
                 'tax_amount' => $data->tax_amount,
                 'total' => $data->total,
                 'payment_condition' => $data->payment_condition,
+                'receipt_type' => $data->receipt_type,
+                'customer_doc_type' => $data->customer_doc_type,
+                'customer_doc_number' => $data->customer_doc_number,
+                'customer_name' => $data->customer_name,
+                'customer_address' => $data->customer_address,
                 'status' => 'completada',
                 'idempotency_key' => $data->idempotency_key,
             ]);
