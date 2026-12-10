@@ -95,7 +95,8 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
     xml \
     gd \
     intl \
-    pcntl
+    pcntl \
+    soap
 
 # Tuning de producción para OPcache (antes vivía implícito en el módulo que ya
 # no se instala; ahora que está siempre presente, hay que fijar sus valores
