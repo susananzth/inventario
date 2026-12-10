@@ -8,6 +8,7 @@ use App\Modules\Company\Application\Actions\CreateBranchAction;
 use App\Modules\Company\Application\Actions\UpdateBranchAction;
 use App\Modules\Company\Application\DTOs\BranchData;
 use App\Modules\Company\Domain\Models\Branch;
+use App\Shared\Infrastructure\Tenancy\TenantRule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -54,9 +55,9 @@ final class BranchForm extends Component
         ];
 
         if (! $this->isEdit) {
-            $rules['code'] = ['nullable', 'string', 'max:50', 'unique:branches,code'];
+            $rules['code'] = ['nullable', 'string', 'max:50', TenantRule::unique('branches', 'code')];
         } elseif ($this->branch) {
-            $rules['code'] = ['nullable', 'string', 'max:50', 'unique:branches,code,'.$this->branch->id];
+            $rules['code'] = ['nullable', 'string', 'max:50', TenantRule::unique('branches', 'code', $this->branch->id)];
         }
 
         return $rules;

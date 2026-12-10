@@ -6,6 +6,7 @@ namespace App\Modules\Promotions\Domain\Models;
 
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Infrastructure\Casts\MoneyCast;
+use App\Shared\Infrastructure\Tenancy\BelongsToCompany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 final class Combo extends Model
 {
+    use BelongsToCompany;
     use HasFactory;
 
     protected $fillable = [

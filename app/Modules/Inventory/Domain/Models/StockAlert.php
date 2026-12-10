@@ -6,12 +6,14 @@ namespace App\Modules\Inventory\Domain\Models;
 
 use App\Modules\Catalog\Domain\Models\Variant;
 use App\Modules\Company\Domain\Models\Branch;
+use App\Shared\Infrastructure\Tenancy\BelongsToCompany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 final class StockAlert extends Model
 {
+    use BelongsToCompany;
     use HasFactory;
 
     protected $fillable = [

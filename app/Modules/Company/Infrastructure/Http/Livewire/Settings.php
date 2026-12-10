@@ -36,17 +36,15 @@ final class Settings extends Component
             abort(403, 'No tienes permiso para ver la configuración de la empresa.');
         }
 
-        $company = Company::first();
-        if ($company) {
-            $this->name = $company->name;
-            $this->fiscal_number = $company->fiscal_number;
-            $this->base_currency = $company->base_currency;
-            $this->fiscal_regime = $company->fiscal_regime;
-            $this->tax_percent = round((float) $company->tax_rate * 100, 2);
-            $this->prices_include_tax = (bool) $company->prices_include_tax;
-            $this->allow_negative_stock = (bool) $company->allow_negative_stock;
-            $this->receipt_mode = $company->receipt_mode;
-        }
+        $company = Company::current();
+        $this->name = $company->name;
+        $this->fiscal_number = $company->fiscal_number;
+        $this->base_currency = $company->base_currency;
+        $this->fiscal_regime = $company->fiscal_regime;
+        $this->tax_percent = round((float) $company->tax_rate * 100, 2);
+        $this->prices_include_tax = (bool) $company->prices_include_tax;
+        $this->allow_negative_stock = (bool) $company->allow_negative_stock;
+        $this->receipt_mode = $company->receipt_mode;
     }
 
     public function rules(): array
