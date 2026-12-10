@@ -42,7 +42,7 @@
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-xs text-text">
                     <span class="block">Usos Max: {{ $coupon->max_uses ?? '∞' }}</span>
-                    <span class="block text-text-muted">Monto Min. Ticket: ${{ number_format($coupon->min_cart_amount->toFloat(), 2) }}</span>
+                    <span class="block text-text-muted">Monto Min. Ticket: {{ \App\Shared\Infrastructure\Support\MoneyFormatter::format($coupon->min_cart_amount) }}</span>
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap">
                     @if($coupon->is_active && (!$coupon->expires_at || $coupon->expires_at >= now()))

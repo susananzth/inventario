@@ -17,6 +17,16 @@ final class Company extends Model
         'fiscal_number',
         'base_currency',
         'fiscal_regime',
+        'tax_rate',
+        'prices_include_tax',
+        'allow_negative_stock',
+        'receipt_mode',
+    ];
+
+    protected $casts = [
+        'tax_rate' => 'decimal:4',
+        'prices_include_tax' => 'boolean',
+        'allow_negative_stock' => 'boolean',
     ];
 
     public function branches(): HasMany

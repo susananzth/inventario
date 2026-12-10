@@ -31,7 +31,7 @@
             <div class="p-6">
                 <div class="mb-6 p-4 bg-surface-muted rounded-lg border border-border">
                     <span class="text-sm text-text-muted block font-medium">Bolsa Inicial Declarada</span>
-                    <span class="text-3xl font-bold text-text">${{ number_format($activeSession->opening_amount, 2) }}</span>
+                    <span class="text-3xl font-bold text-text">{{ \App\Shared\Infrastructure\Support\MoneyFormatter::formatFloat((float) $activeSession->opening_amount) }}</span>
                 </div>
 
                 <form wire:submit="closeRegister" class="space-y-6">
