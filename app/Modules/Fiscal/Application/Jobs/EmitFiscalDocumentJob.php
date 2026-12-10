@@ -11,7 +11,6 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
-use Illuminate\Support\Facades\Log;
 
 final class EmitFiscalDocumentJob implements ShouldQueue
 {
@@ -22,20 +21,20 @@ final class EmitFiscalDocumentJob implements ShouldQueue
     public function __construct(
         public readonly int $saleId
     ) {}
-    
+
     /**
      * Exponential backoff delays
      */
     public function backoff(): array
     {
-        return [300, 900, 1800, 3600, 7200]; // 5m, 15m, 30m, 1h, 2h 
+        return [300, 900, 1800, 3600, 7200]; // 5m, 15m, 30m, 1h, 2h
     }
 
     public function handle(FiscalProviderInterface $fiscalProvider): void
     {
-        $sale = Sale::with(['items.variant', 'customer'])->find($this->saleId);
-        
-        if (!$sale || $sale->fiscal_status === 'emitido') {
+        $sale = Sale::with(['items.variant'])->find($this->saleId);
+
+        if (! $sale || $sale->fiscal_status === 'emitido') {
             return;
         }
 
@@ -54,17 +53,17 @@ final class EmitFiscalDocumentJob implements ShouldQueue
         } else {
             // Throw exception so Laravel Queue retries it
             // Only update on final failure or we just throw and catch
-            throw new \Exception("SUNAT Emission failed: " . ($result['error'] ?? 'Unknown Error'));
+            throw new \Exception('SUNAT Emission failed: '.($result['error'] ?? 'Unknown Error'));
         }
     }
-    
+
     public function failed(\Throwable $exception)
     {
         $sale = Sale::find($this->saleId);
         if ($sale) {
             $sale->update([
                 'fiscal_status' => 'error_emision',
-                'fiscal_errors' => $exception->getMessage()
+                'fiscal_errors' => $exception->getMessage(),
             ]);
         }
     }
