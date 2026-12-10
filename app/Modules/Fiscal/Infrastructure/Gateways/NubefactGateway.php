@@ -20,13 +20,16 @@ use Throwable;
  * Emisión a través del OSE/PSE Nubefact (API JSON). Nubefact firma, envía a SUNAT y guarda
  * el XML y el CDR; aquí se guardan sus enlaces.
  *
- * Los nombres de campos siguen el manual JSON de Nubefact. Pendiente de validar con una
- * cuenta de prueba real antes de usarlo en producción.
+ * Campos y códigos según el manual JSON oficial de Nubefact (v3.1). Falta probarlo con una
+ * cuenta de demostración real (https://demo.nubefact.com/api/v1/<ruta>).
  */
 final class NubefactGateway implements FiscalGateway
 {
     /** Nubefact responde con este código si el comprobante ya fue registrado antes. */
     private const int ALREADY_EXISTS = 23;
+
+    /** Error interno de Nubefact: se reintenta. */
+    private const int INTERNAL_ERROR = 40;
 
     private const array DOCUMENT_TYPES = [
         DocumentType::Factura->value => 1,
@@ -35,7 +38,7 @@ final class NubefactGateway implements FiscalGateway
         DocumentType::DebitNote->value => 4,
     ];
 
-    private const array CURRENCIES = ['PEN' => 1, 'USD' => 2, 'EUR' => 3];
+    private const array CURRENCIES = ['PEN' => 1, 'USD' => 2, 'EUR' => 3, 'GBP' => 4];
 
     public function send(FiscalPayload $payload, FiscalCredentials $credentials): GatewayResult
     {
@@ -93,6 +96,7 @@ final class NubefactGateway implements FiscalGateway
             'cliente_direccion' => (string) $payload->customer->address,
             'fecha_de_emision' => $payload->issuedAt->format('d-m-Y'),
             'moneda' => self::CURRENCIES[$payload->currency] ?? 1,
+            'tipo_de_cambio' => $payload->exchangeRate !== null ? round($payload->exchangeRate, 3) : '',
             'porcentaje_de_igv' => $payload->lines[0]->taxPercent ?? 18.0,
             'total_gravada' => $money($payload->taxedAmount),
             'total_igv' => $money($payload->taxAmount),
@@ -149,8 +153,7 @@ final class NubefactGateway implements FiscalGateway
         }
 
         if ($response->json('errors') !== null) {
-            // Error de datos o de cuenta: no se registró; se corrige y se reenvía con el mismo número.
-            return new GatewayResult(FiscalStatus::Failed, (string) $response->json('codigo'), (string) $response->json('errors'));
+            return $this->errorResult($response);
         }
 
         $links = array_filter([
@@ -166,6 +169,7 @@ final class NubefactGateway implements FiscalGateway
                 code: $code !== '' ? $code : '0',
                 description: (string) $response->json('sunat_description'),
                 notes: array_filter([(string) $response->json('sunat_note')]),
+                cdr: $response->json('cdr_zip_base64') ?: null,
                 hash: $response->json('codigo_hash'),
                 links: $links,
             );
@@ -179,6 +183,20 @@ final class NubefactGateway implements FiscalGateway
         return new GatewayResult(FiscalStatus::Rejected, $code, (string) $response->json('sunat_description'), links: $links);
     }
 
+    /**
+     * 40: error interno de Nubefact, se reintenta. Los demás (token, ruta, formato, plazo,
+     * cuenta suspendida) no se arreglan solos: se corrige y se reenvía con el mismo número.
+     */
+    private function errorResult(Response $response): GatewayResult
+    {
+        $code = (int) $response->json('codigo');
+        $message = $code.' - '.$response->json('errors');
+
+        return $code === self::INTERNAL_ERROR
+            ? GatewayResult::retry($message, (string) $code)
+            : new GatewayResult(FiscalStatus::Failed, (string) $code, (string) $response->json('errors'));
+    }
+
     private function voidingResult(Response|string $response): GatewayResult
     {
         if (is_string($response) || $response->serverError()) {
@@ -186,7 +204,7 @@ final class NubefactGateway implements FiscalGateway
         }
 
         if ($response->json('errors') !== null) {
-            return new GatewayResult(FiscalStatus::Failed, (string) $response->json('codigo'), (string) $response->json('errors'));
+            return $this->errorResult($response);
         }
 
         $code = (string) $response->json('sunat_responsecode');

@@ -10,6 +10,7 @@ use App\Modules\Fiscal\Application\DTOs\FiscalPayloadLine;
 use App\Modules\Fiscal\Application\DTOs\FiscalReference;
 use App\Modules\Fiscal\Domain\Models\FiscalDocument;
 use App\Modules\Fiscal\Domain\Models\FiscalSetting;
+use App\Shared\Application\Contracts\ExchangeRateProvider;
 use App\Shared\Application\DTOs\FiscalReturnData;
 use App\Shared\Application\DTOs\FiscalSaleData;
 use App\Shared\Application\DTOs\FiscalSaleLine;
@@ -28,7 +29,10 @@ final readonly class PayloadBuilder
 {
     public const string GENERIC_CUSTOMER = 'CLIENTES VARIOS';
 
-    public function __construct(private AmountInWords $words) {}
+    public function __construct(
+        private AmountInWords $words,
+        private ExchangeRateProvider $rates,
+    ) {}
 
     /**
      * Comprobante de la venta, nota de crédito de una devolución o nota de débito escrita a mano.
@@ -82,6 +86,7 @@ final readonly class PayloadBuilder
                 reasonCode: (string) $document->note_reason_code,
                 reason: (string) $document->note_reason,
             ) : null,
+            exchangeRate: $sale->currency === 'PEN' ? null : $this->rates->rate($sale->currency, 'PEN', $issuedAt),
         );
     }
 
@@ -101,11 +106,15 @@ final readonly class PayloadBuilder
     }
 
     /**
-     * Lo devuelto vale lo que el cliente pagó por ello: se le aplica la misma proporción de
-     * descuento que tuvo la venta.
+     * Lo devuelto vale lo que se reembolsó (Sales ya le aplicó el descuento de la venta); sin
+     * ese dato, se aplica aquí la misma proporción.
      */
     private function returnedTotal(FiscalSaleData $sale, FiscalReturnData $return): int
     {
+        if ($return->refundAmount !== null) {
+            return $return->refundAmount;
+        }
+
         $listed = array_sum(array_map(fn (FiscalSaleLine $l) => $l->lineAmount, $sale->lines));
         $returned = array_sum(array_map(fn (FiscalSaleLine $l) => $l->lineAmount, $return->lines));
 

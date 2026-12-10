@@ -6,6 +6,7 @@ use App\Modules\Catalog\Domain\Models\Unit;
 use App\Modules\Catalog\Domain\Models\Variant;
 use App\Modules\Company\Domain\Models\Branch;
 use App\Modules\Company\Domain\Models\Company;
+use App\Modules\Currency\Domain\Models\ExchangeRate;
 use App\Modules\Fiscal\Application\Contracts\FiscalGateway;
 use App\Modules\Fiscal\Application\DTOs\FiscalCredentials;
 use App\Modules\Fiscal\Application\DTOs\FiscalParty;
@@ -480,6 +481,24 @@ test('la nota de débito de una factura sale en serie FD con el concepto escrito
         ->and($note->total_amount)->toBe(590)
         ->and($note->taxed_amount + $note->tax_amount)->toBe(590)
         ->and($note->manual_lines[0]['description'])->toBe('Intereses por pago tardío');
+
+    // Contabilidad: por cobrar contra intereses e IGV; la baja de la nota lo revierte.
+    $lines = fn (string $type) => DB::table('accounting_entry_details')
+        ->join('accounting_entries', 'accounting_entries.id', '=', 'accounting_entry_details.accounting_entry_id')
+        ->where('accounting_entries.reference_type', 'fiscal_debit_note')->where('accounting_entries.reference_id', $note->id)
+        ->where('accounting_entry_details.type', $type)
+        ->orderBy('accounting_entry_details.id')->pluck('amount', 'account_code')->all();
+
+    expect($lines('debit'))->toBe(['121' => 590])
+        ->and($lines('credit'))->toBe(['772' => 500, '4011' => 90]);
+
+    $this->gateway->shouldReceive('void')->once()->andReturn(new GatewayResult(FiscalStatus::Pending, ticket: 'T9'));
+    $this->gateway->shouldReceive('voidStatus')->once()->andReturn(new GatewayResult(FiscalStatus::Accepted, '0', 'Aceptada'));
+    $voiding = resolve(FiscalDocumentService::class)->void($note->fresh(), 'Cobro indebido');
+    app()->call((new SendVoidingJob($voiding->id, $voiding->company_id))->handle(...));
+
+    expect(DB::table('accounting_entries')->where('reference_type', 'fiscal_debit_note')->where('reference_id', $note->id)->count())->toBe(2)
+        ->and(DB::table('accounting_entry_details')->where('account_code', '121')->where('type', 'credit')->sum('amount'))->toBeGreaterThanOrEqual(590);
 });
 
 test('la baja de una factura va por comunicación de baja, espera el ticket y deja emitir otra', function () {
@@ -616,4 +635,36 @@ test('el listado de comprobantes exige su permiso', function () {
     $this->actingAs(User::factory()->create(['role_id' => null]));
 
     Livewire::test(FiscalDocumentsIndex::class)->assertForbidden();
+});
+
+test('nubefact: reintenta su error interno, guarda el CDR y envía el tipo de cambio en dólares', function () {
+    ExchangeRate::create([
+        'from_currency' => 'USD', 'to_currency' => 'PEN', 'rate' => 3.7512, 'effective_date' => now()->subDay(),
+    ]);
+    Http::fake([
+        'nubefact.test/*' => Http::sequence()
+            ->push(['errors' => 'Error interno', 'codigo' => 40], 400)
+            ->push(['errors' => 'Token incorrecto', 'codigo' => 10], 401)
+            ->push(['aceptada_por_sunat' => true, 'sunat_responsecode' => '0', 'sunat_description' => 'Aceptada', 'cdr_zip_base64' => base64_encode('PK')]),
+    ]);
+    $credentials = new FiscalCredentials(false, '20000000001', null, null, null, 'https://nubefact.test/api/v1/abc', 'tok');
+    $sale = new FiscalSaleData(
+        saleId: 1, companyId: 1, branchId: 1, issuedAt: new DateTimeImmutable, currency: 'USD',
+        receiptType: 'boleta', customerDocType: '-', customerDocNumber: '-', customerName: null, customerAddress: null,
+        netAmount: 847, taxAmount: 153, totalAmount: 1000, taxRate: 0.18, onCredit: false, dueDate: null,
+        lines: [new FiscalSaleLine('A', 'Uno', 1, 1000)],
+    );
+    $document = new FiscalDocument(['document_type' => DocumentType::Boleta, 'series' => 'B001', 'number' => 9,
+        'customer_doc_type' => '-', 'customer_doc_number' => '-', 'customer_name' => 'CLIENTES VARIOS']);
+    $payload = resolve(PayloadBuilder::class)->build($document, $sale, $this->settings, '20000000001');
+    $gateway = new NubefactGateway;
+
+    expect($payload->exchangeRate)->toBe(3.7512)
+        ->and($gateway->send($payload, $credentials)->retryable)->toBeTrue();
+
+    $failed = $gateway->send($payload, $credentials);
+    expect($failed->status)->toBe(FiscalStatus::Failed)->and($failed->code)->toBe('10')
+        ->and($gateway->send($payload, $credentials)->cdr)->toBe(base64_encode('PK'));
+
+    Http::assertSent(fn ($request) => $request['moneda'] === 2 && $request['tipo_de_cambio'] === 3.751);
 });

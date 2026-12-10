@@ -33,6 +33,8 @@ final readonly class FiscalPayload
         public ?DateTimeImmutable $dueDate = null,
         /** Comprobante que modifica una nota de crédito o débito. */
         public ?FiscalReference $reference = null,
+        /** Soles por unidad de la moneda del comprobante; null en soles o si no hay tasa. */
+        public ?float $exchangeRate = null,
     ) {}
 
     public function correlative(): string
