@@ -6,6 +6,7 @@ namespace App\Modules\Identity\Domain\Models;
 
 use App\Modules\Company\Domain\Models\Branch;
 use App\Modules\Identity\Domain\Traits\HasPermissions;
+use App\Shared\Infrastructure\Tenancy\BelongsToCompany;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -19,6 +20,8 @@ use Illuminate\Notifications\Notifiable;
 #[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
+    use BelongsToCompany;
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasPermissions, Notifiable;
 

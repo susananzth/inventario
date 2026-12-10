@@ -6,6 +6,7 @@ namespace App\Modules\Inventory\Domain\Models;
 
 use App\Modules\Company\Domain\Models\Branch;
 use App\Modules\Identity\Domain\Models\User;
+use App\Shared\Infrastructure\Tenancy\BelongsToCompany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class InventoryTransfer extends Model
 {
+    use BelongsToCompany;
     use HasFactory;
 
     protected $fillable = [

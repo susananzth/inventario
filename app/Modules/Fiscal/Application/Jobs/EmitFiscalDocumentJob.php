@@ -6,6 +6,7 @@ namespace App\Modules\Fiscal\Application\Jobs;
 
 use App\Modules\Sales\Domain\Models\Sale;
 use App\Shared\Application\Contracts\FiscalProviderInterface;
+use App\Shared\Infrastructure\Tenancy\TenantContext;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Attributes\Tries;
@@ -15,9 +16,16 @@ final class EmitFiscalDocumentJob implements ShouldQueue
 {
     use Queueable;
 
+    /** Empresa de la venta: el worker no tiene usuario, así que la fija el job. */
+    public readonly int $companyId;
+
     public function __construct(
-        public readonly int $saleId
-    ) {}
+        public readonly int $saleId,
+        ?int $companyId = null,
+    ) {
+        $this->companyId = $companyId
+            ?? (int) Sale::withoutGlobalScopes()->whereKey($saleId)->value('company_id');
+    }
 
     /**
      * Exponential backoff delays
@@ -27,7 +35,12 @@ final class EmitFiscalDocumentJob implements ShouldQueue
         return [300, 900, 1800, 3600, 7200]; // 5m, 15m, 30m, 1h, 2h
     }
 
-    public function handle(FiscalProviderInterface $fiscalProvider): void
+    public function handle(FiscalProviderInterface $fiscalProvider, TenantContext $tenant): void
+    {
+        $tenant->runAs($this->companyId, fn () => $this->emit($fiscalProvider));
+    }
+
+    private function emit(FiscalProviderInterface $fiscalProvider): void
     {
         $sale = Sale::with(['items.variant.product'])->find($this->saleId);
 
@@ -56,7 +69,7 @@ final class EmitFiscalDocumentJob implements ShouldQueue
 
     public function failed(\Throwable $exception)
     {
-        $sale = Sale::find($this->saleId);
+        $sale = Sale::withoutGlobalScopes()->where('company_id', $this->companyId)->find($this->saleId);
         if ($sale) {
             $sale->update([
                 'fiscal_status' => 'error_emision',

@@ -27,6 +27,7 @@ class AccountsForm extends Component
     public function openCreator(): void
     {
         $this->requirePermission('accounting.accounts.manage');
+        $this->requireSharedCatalogEditable();
         $this->reset(['code', 'name', 'type', 'is_group']);
         $this->isOpen = true;
     }
@@ -44,6 +45,7 @@ class AccountsForm extends Component
     public function save(): void
     {
         $this->requirePermission('accounting.accounts.manage');
+        $this->requireSharedCatalogEditable();
         $this->validate();
 
         Account::create([

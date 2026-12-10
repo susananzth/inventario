@@ -9,6 +9,7 @@ use App\Modules\Identity\Application\Actions\UpdateRoleAction;
 use App\Modules\Identity\Application\DTOs\RoleData;
 use App\Modules\Identity\Domain\Models\Permission;
 use App\Modules\Identity\Domain\Models\Role;
+use App\Shared\Infrastructure\Tenancy\TenantRule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -55,9 +56,9 @@ final class RoleForm extends Component
         ];
 
         if (! $this->isEdit) {
-            $rules['slug'] = ['required', 'string', 'max:255', 'unique:roles,slug'];
+            $rules['slug'] = ['required', 'string', 'max:255', TenantRule::unique('roles', 'slug')];
         } elseif ($this->role && ! $this->role->is_system) {
-            $rules['slug'] = ['required', 'string', 'max:255', 'unique:roles,slug,'.$this->role->id];
+            $rules['slug'] = ['required', 'string', 'max:255', TenantRule::unique('roles', 'slug', $this->role->id)];
         }
 
         return $rules;

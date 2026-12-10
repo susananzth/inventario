@@ -54,6 +54,7 @@ final class CurrenciesManage extends Component
     public function save(): void
     {
         $this->requirePermission('currency.manage');
+        $this->requireSharedCatalogEditable();
         $this->validate([
             'code' => 'required|string|size:3|unique:currencies,code,'.($this->editingId ? "'$this->editingId'" : 'NULL'),
             'name' => 'required|string|max:255',

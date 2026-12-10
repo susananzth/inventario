@@ -8,6 +8,7 @@ use App\Modules\Company\Domain\Models\Branch;
 use App\Modules\Company\Domain\Models\Company;
 use App\Modules\Identity\Domain\Models\Role;
 use App\Modules\Identity\Domain\Models\User;
+use App\Shared\Infrastructure\Tenancy\TenantContext;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
@@ -23,12 +24,7 @@ final class DatabaseSeeder extends Seeder
         // ==========================================
         // Estos seeders son estrictamente necesarios para que el sistema inicie,
         // los roles existan, la moneda base aplique y haya un usuario inicial administrador.
-        $this->call([
-            PermissionsSeeder::class,
-            RolesSeeder::class,
-            CurrencySeeder::class,
-        ]);
-
+        // La empresa va primero: todo lo demás le pertenece.
         Company::updateOrCreate(
             ['id' => 1],
             [
@@ -36,6 +32,13 @@ final class DatabaseSeeder extends Seeder
                 'base_currency' => 'USD',
             ]
         );
+        resolve(TenantContext::class)->set(1);
+
+        $this->call([
+            PermissionsSeeder::class,
+            RolesSeeder::class,
+            CurrencySeeder::class,
+        ]);
 
         Branch::updateOrCreate(
             ['id' => 1],

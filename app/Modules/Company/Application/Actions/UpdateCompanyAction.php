@@ -11,11 +11,7 @@ final class UpdateCompanyAction
 {
     public function execute(CompanyData $data): Company
     {
-        $company = Company::first();
-
-        if (! $company) {
-            $company = new Company;
-        }
+        $company = Company::current();
 
         $company->fill([
             'name' => $data->name,

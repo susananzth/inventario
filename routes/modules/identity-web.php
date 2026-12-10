@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\Identity\Infrastructure\Http\Livewire\ForgotPassword;
 use App\Modules\Identity\Infrastructure\Http\Livewire\Login;
+use App\Modules\Identity\Infrastructure\Http\Livewire\RegisterBusiness;
 use App\Modules\Identity\Infrastructure\Http\Livewire\ResetPassword;
 use App\Modules\Identity\Infrastructure\Http\Livewire\RoleForm;
 use App\Modules\Identity\Infrastructure\Http\Livewire\RoleIndex;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', Login::class)->name('login');
+    Route::get('/register', RegisterBusiness::class)->name('register');
     Route::get('/forgot-password', ForgotPassword::class)->name('password.request');
     Route::get('/reset-password/{token}', ResetPassword::class)->name('password.reset');
 });

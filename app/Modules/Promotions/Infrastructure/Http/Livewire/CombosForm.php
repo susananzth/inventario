@@ -9,6 +9,7 @@ use App\Modules\Promotions\Domain\Models\Combo;
 use App\Modules\Promotions\Domain\Models\ComboItem;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Infrastructure\Support\RequiresPermission;
+use App\Shared\Infrastructure\Tenancy\TenantRule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -60,7 +61,7 @@ final class CombosForm extends Component
         $this->requirePermission('promotions.combos.manage');
         $this->validate([
             'name' => 'required|string|max:255',
-            'sku' => "required|string|unique:combos,sku,{$this->editingId}",
+            'sku' => ['required', 'string', TenantRule::unique('combos', 'sku', $this->editingId)],
             'price' => 'required|numeric|min:0',
             'isActive' => 'boolean',
         ]);

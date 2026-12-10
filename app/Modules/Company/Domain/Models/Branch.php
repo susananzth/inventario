@@ -6,6 +6,7 @@ namespace App\Modules\Company\Domain\Models;
 
 use App\Modules\Identity\Domain\Models\User;
 use App\Modules\Sales\Domain\Models\Sale;
+use App\Shared\Infrastructure\Tenancy\BelongsToCompany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class Branch extends Model
 {
+    use BelongsToCompany;
     use HasFactory;
 
     protected $fillable = [

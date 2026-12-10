@@ -15,6 +15,7 @@ final class AssignBranchUsersAction
      */
     public function execute(Branch $branch, array $userIds): void
     {
-        $branch->users()->sync($userIds);
+        // Solo usuarios de la empresa activa: un id ajeno se descarta.
+        $branch->users()->sync($branch->users()->getRelated()->newQuery()->whereKey($userIds)->pluck('id')->all());
     }
 }

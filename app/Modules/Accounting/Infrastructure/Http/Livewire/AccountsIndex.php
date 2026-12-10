@@ -21,12 +21,14 @@ final class AccountsIndex extends Component
     public function mount(): void
     {
         $this->requirePermission('accounting.accounts.manage');
+        $this->requireSharedCatalogEditable();
         $this->sortColumn = 'code';
     }
 
     public function toggleActive(string $code): void
     {
         $this->requirePermission('accounting.accounts.manage');
+        $this->requireSharedCatalogEditable();
         $account = Account::findOrFail($code);
         $account->update(['is_active' => ! $account->is_active]);
         $this->resetPage();

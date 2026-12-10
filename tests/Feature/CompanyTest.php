@@ -19,16 +19,17 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     PermissionResolver::clearAllCache();
+    // La empresa va primero: en modo autoinstalable es la única y todo le pertenece.
+    $this->company = Company::create([
+        'name' => 'Test Company',
+        'base_currency' => 'USD',
+    ]);
+
     $this->artisan('db:seed', ['--class' => 'PermissionsSeeder']);
     $this->artisan('db:seed', ['--class' => 'RolesSeeder']);
 
     $this->adminUser = User::factory()->create([
         'role_id' => Role::where('slug', 'administrador')->first()->id,
-    ]);
-
-    $this->company = Company::create([
-        'name' => 'Test Company',
-        'base_currency' => 'USD',
     ]);
 });
 

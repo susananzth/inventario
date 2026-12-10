@@ -8,6 +8,7 @@ use App\Modules\Sales\Application\Actions\CloseRegisterAction;
 use App\Modules\Sales\Application\Actions\OpenRegisterAction;
 use App\Modules\Sales\Domain\Models\CashRegister;
 use App\Modules\Sales\Domain\Models\CashRegisterSession;
+use App\Shared\Infrastructure\Tenancy\TenantRule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -43,7 +44,7 @@ final class RegistersManage extends Component
     public function openRegister(OpenRegisterAction $action)
     {
         $this->validate([
-            'selected_cash_register_id' => 'required|exists:cash_registers,id',
+            'selected_cash_register_id' => ['required', TenantRule::exists('cash_registers')],
             'opening_amount' => 'required|numeric|min:0',
         ]);
 

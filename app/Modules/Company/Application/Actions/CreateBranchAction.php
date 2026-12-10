@@ -12,7 +12,7 @@ final class CreateBranchAction
 {
     public function execute(BranchData $data): Branch
     {
-        $company = Company::firstOrFail(); // Assumes company is already created
+        $company = Company::current();
 
         return $company->branches()->create([
             'name' => $data->name,

@@ -9,6 +9,7 @@ use App\Modules\Company\Domain\Models\Branch;
 use App\Modules\Identity\Domain\Models\User;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Infrastructure\Casts\MoneyCast;
+use App\Shared\Infrastructure\Tenancy\BelongsToCompany;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  */
 final class InventoryMovement extends Model
 {
+    use BelongsToCompany;
     use HasFactory;
 
     protected $fillable = [
