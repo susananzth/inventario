@@ -1,0 +1,6 @@
+deptrac:
+  skip_violations:
+    App\Modules\Identity\Domain\Models\User:
+      - App\Modules\Identity\Application\PermissionResolver
+    App\Modules\Identity\Domain\Traits\HasPermissions:
+      - App\Modules\Identity\Application\PermissionResolver

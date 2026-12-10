@@ -1,0 +1,72 @@
+# Fronteras entre módulos (monolito modular). Un módulo solo depende de sí mismo y de Shared;
+# lo demás va por contratos en App\Shared\Application\Contracts o por eventos de dominio.
+# La deuda existente está en deptrac.baseline.yaml: puede bajar, no subir.
+deptrac:
+  paths:
+    - ./app
+
+  layers:
+    - name: Shared
+      collectors:
+        - type: classLike
+          value: ^App\\Shared\\.*
+    - name: Identity
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Identity\\.*
+    - name: Company
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Company\\.*
+    - name: Catalog
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Catalog\\.*
+    - name: Inventory
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Inventory\\.*
+    - name: Sales
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Sales\\.*
+    - name: Promotions
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Promotions\\.*
+    - name: Currency
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Currency\\.*
+    - name: Fiscal
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Fiscal\\.*
+    - name: Accounting
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\Accounting\\.*
+
+  ruleset:
+    Shared: ~
+    Identity:
+      - Shared
+    Company:
+      - Shared
+    Catalog:
+      - Shared
+    Inventory:
+      - Shared
+    Sales:
+      - Shared
+    Promotions:
+      - Shared
+    Currency:
+      - Shared
+    Fiscal:
+      - Shared
+    Accounting:
+      - Shared
+
+imports:
+  - deptrac.baseline.yaml
