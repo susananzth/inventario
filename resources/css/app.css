@@ -63,3 +63,36 @@
   width: 1.25rem;
   height: 1.25rem;
 }
+
+/* Listados en tarjetas en teléfono: cada fila es una tarjeta y cada celda lleva su encabezado (data-label). */
+@media (max-width: 639px) {
+  .stack-table thead { display: none; }
+  .stack-table, .stack-table tbody { display: block; }
+  .stack-table tbody tr {
+    display: block;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.25rem;
+    border-radius: 0.75rem;
+    background: var(--color-surface-elevated);
+    box-shadow: 0 0 0 1px var(--color-border);
+  }
+  .stack-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    text-align: right;
+  }
+  .stack-table tbody td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    text-align: left;
+  }
+  .stack-table tbody td[colspan] { display: block; text-align: center; }
+  .stack-table tbody td[colspan]::before { content: none; }
+}

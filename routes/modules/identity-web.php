@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\Identity\Infrastructure\Http\Controllers\UiModeController;
 use App\Modules\Identity\Infrastructure\Http\Livewire\ForgotPassword;
 use App\Modules\Identity\Infrastructure\Http\Livewire\Login;
 use App\Modules\Identity\Infrastructure\Http\Livewire\RegisterBusiness;
@@ -26,6 +27,8 @@ Route::middleware('auth')->group(function () {
 
         return to_route('login');
     })->name('logout');
+
+    Route::post('/ui-mode', UiModeController::class)->name('ui-mode');
 
     Route::get('/identity/roles', RoleIndex::class)->name('identity.roles');
     Route::get('/identity/roles/create', RoleForm::class)->name('identity.roles.create');
