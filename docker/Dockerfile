@@ -111,8 +111,21 @@ RUN { \
         echo 'opcache.fast_shutdown=1'; \
     } > /usr/local/etc/php/conf.d/99-opcache.ini
 
-# Extensión Redis vía PECL (necesaria para cache/colas/sesiones en Redis)
-RUN pecl install redis && docker-php-ext-enable redis
+# Extensión Redis (necesaria para cache/colas/sesiones en Redis).
+# 💡 Decisión: las imágenes php:8.6 ya no traen `pecl` y la última versión publicada de
+# phpredis (6.3.0) no compila con PHP 8.6. Se compila desde un commit fijo del repositorio
+# oficial (phpize viene en la imagen). Cuando salga una versión estable compatible,
+# volver a `pecl install redis` o fijar su etiqueta aquí.
+ARG PHPREDIS_COMMIT=4b2f460a81916fcca2323c10296f73eaff7e90e3
+RUN apt-get update && apt-get install -y --no-install-recommends autoconf make \
+    && git init -q /tmp/phpredis \
+    && git -C /tmp/phpredis fetch -q --depth 1 https://github.com/phpredis/phpredis.git "${PHPREDIS_COMMIT}" \
+    && git -C /tmp/phpredis checkout -q FETCH_HEAD \
+    && cd /tmp/phpredis && phpize && ./configure && make -j"$(nproc)" && make install \
+    && docker-php-ext-enable redis \
+    && cd / && rm -rf /tmp/phpredis \
+    && apt-get purge -y --auto-remove autoconf make \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /var/www/html
 

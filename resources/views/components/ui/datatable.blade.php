@@ -29,8 +29,17 @@
     </div>
 
     <!-- Contenedor de la tabla -->
-    <div class="overflow-x-auto rounded-xl ring-1 ring-border shadow-sm bg-surface-elevated">
-        <table class="w-full text-left border-collapse text-sm">
+    <div class="overflow-x-auto rounded-xl ring-1 ring-border shadow-sm bg-surface-elevated max-sm:ring-0 max-sm:shadow-none max-sm:bg-transparent"
+         x-data="{
+            label() {
+                const heads = [...this.$el.querySelectorAll('thead th')].map(th => th.innerText.trim());
+                this.$el.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => {
+                    if (td.dataset.label !== (heads[i] ?? '')) td.dataset.label = heads[i] ?? '';
+                }));
+            }
+         }"
+         x-init="label(); new MutationObserver(() => label()).observe($el.querySelector('tbody'), { childList: true, subtree: true })">
+        <table class="stack-table w-full text-left border-collapse text-sm">
             <thead class="bg-surface-muted text-text-muted text-xs font-semibold uppercase tracking-wide border-b border-border">
                 <tr>
                     @foreach($headers as $header)

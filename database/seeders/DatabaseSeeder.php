@@ -29,7 +29,7 @@ final class DatabaseSeeder extends Seeder
             ['id' => 1],
             [
                 'name' => 'InvexPyme Default Company',
-                'base_currency' => 'USD',
+                'base_currency' => 'PEN',
             ]
         );
         resolve(TenantContext::class)->set(1);

@@ -47,6 +47,11 @@ class User extends Authenticatable
         ];
     }
 
+    public function isSimpleMode(): bool
+    {
+        return ($this->ui_mode ?? 'simple') !== 'advanced';
+    }
+
     /** @return BelongsToMany<Branch, $this> */
     public function branches(): BelongsToMany
     {

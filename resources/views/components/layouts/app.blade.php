@@ -7,10 +7,16 @@
 
     <title>{{ $title ?? config('app.name', 'InvexPyme') }}</title>
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+    <!-- PWA -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#2E5C8A">
+    <link rel="icon" href="/icons/icon-192.png" type="image/png">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+        }
+    </script>
 
     <!-- Styles & Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -83,9 +89,11 @@
                         <nav class="px-3 space-y-1">
                             @foreach(App\Shared\Infrastructure\Navigation\ModuleMenu::getGroupedItems(auth()->user()) as $groupName => $items)
                                 <div class="mb-4">
+                                    @if($groupName !== '')
                                     <div class="px-3 text-xs font-semibold text-text-muted uppercase tracking-wider mb-2">
                                         {{ $groupName }}
                                     </div>
+                                    @endif
                                     @foreach($items as $item)
                                         <a href="{{ route($item['route']) }}" class="group flex items-center px-3 py-2.5 text-base font-medium rounded-lg {{ request()->routeIs($item['route'] . '*') ? 'bg-brand text-white' : 'text-text hover:bg-surface-muted' }} transition-colors">
                                             <span class="mr-4 flex-shrink-0 {{ request()->routeIs($item['route'] . '*') ? 'text-white' : 'text-text-muted group-hover:text-text' }}">
@@ -110,9 +118,11 @@
                     <nav class="flex-1 px-4 space-y-1">
                         @foreach(App\Shared\Infrastructure\Navigation\ModuleMenu::getGroupedItems(auth()->user()) as $groupName => $items)
                             <div class="mb-4">
+                                @if($groupName !== '')
                                 <div class="px-4 text-xs font-semibold text-text-muted uppercase tracking-wider mb-2">
                                     {{ $groupName }}
                                 </div>
+                                @endif
                                 @foreach($items as $item)
                                     <a href="{{ route($item['route']) }}" class="group flex items-center px-4 py-2 text-sm font-medium rounded-lg {{ request()->routeIs($item['route'] . '*') ? 'bg-brand text-white shadow-sm' : 'text-text hover:bg-surface-muted hover:text-text' }} transition-colors">
                                         <span class="mr-3 flex-shrink-0 {{ request()->routeIs($item['route'] . '*') ? 'text-white' : 'text-text-muted group-hover:text-text' }} sidebar-icon">
@@ -151,6 +161,13 @@
                             <svg x-show="darkMode" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m12.728 12.728l.707-.707M12 8a4 4 0 100 8 4 4 0 000-8z"></path></svg>
                             <svg x-show="!darkMode" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
                         </button>
+
+                        <form method="POST" action="{{ route('ui-mode') }}" class="m-0">
+                            @csrf
+                            <button type="submit" class="text-xs font-medium text-brand hover:underline bg-transparent border-0 cursor-pointer" title="Cambiar entre menú simple y completo">
+                                {{ auth()->user()->isSimpleMode() ? 'Modo avanzado' : 'Modo simple' }}
+                            </button>
+                        </form>
 
                         <div class="flex items-center gap-2">
                             <span class="text-xs text-text-muted hidden md:inline">{{ auth()->user()->email }}</span>

@@ -12,7 +12,7 @@ final class ModuleMenu
     /**
      * Resuelve y filtra los elementos del menú según los permisos del usuario.
      *
-     * @return array<string, list<array{label: string, route: string, icon: string, permission: ?string, order: int, group: string}>>
+     * @return array<string, list<array<string, mixed>>>
      */
     public static function getGroupedItems(User $user): array
     {
@@ -39,10 +39,15 @@ final class ModuleMenu
                             'permission' => $item['permission'] ?? null,
                             'order' => $item['order'] ?? 100,
                             'group' => $item['group'] ?? 'General',
+                            'simple' => $item['simple'] ?? null,
                         ];
                     }
                 }
             }
+        }
+
+        if ($user->isSimpleMode()) {
+            return self::simpleMenu($items);
         }
 
         usort($items, fn (array $a, array $b) => $a['order'] <=> $b['order']);
@@ -55,5 +60,22 @@ final class ModuleMenu
         }
 
         return $grouped;
+    }
+
+    /**
+     * Menú de bodega: solo lo que tiene etiqueta `simple`, con nombres cotidianos y sin grupos.
+     *
+     * @param  list<array<string, mixed>>  $items
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private static function simpleMenu(array $items): array
+    {
+        $simple = array_values(array_filter($items, fn (array $item) => $item['simple'] !== null));
+
+        usort($simple, fn (array $a, array $b) => $a['simple']['order'] <=> $b['simple']['order']);
+
+        $simple = array_map(fn (array $item) => [...$item, 'label' => $item['simple']['label']], $simple);
+
+        return $simple === [] ? [] : ['' => $simple];
     }
 }

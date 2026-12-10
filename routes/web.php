@@ -4,6 +4,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     if (auth()->check()) {
+        $user = auth()->user();
+
+        if ($user->isSimpleMode() && $user->hasPermissionTo('sales.pos.view')) {
+            return to_route('sales.pos');
+        }
+
         return to_route('identity.roles');
     }
 

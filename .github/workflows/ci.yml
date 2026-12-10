@@ -84,6 +84,35 @@ jobs:
       - name: Mutación en el cálculo de dinero y contabilidad
         run: vendor/bin/pest --mutate --parallel --min=60 --class="App\\Modules\\Sales\\Application\\Actions\\PriceCartAction,App\\Modules\\Sales\\Application\\Actions\\CalculateCartTotalsAction,App\\Modules\\Sales\\Application\\Actions\\CreateSaleAction,App\\Modules\\Accounting\\Application\\Actions\\CreateAccountingEntryAction,App\\Shared\\Domain\\ValueObjects\\Money"
 
+  e2e:
+    # Recorridos críticos en viewport de teléfono. Informativo hasta confirmar que es estable en CI.
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, intl, pdo_sqlite, bcmath, soap, zip, gd
+          coverage: none
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: npm ci
+      - run: npm run build
+      - run: cp .env.example .env && php artisan key:generate
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+        env:
+          CI: 'true'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-trazas
+          path: test-results/
+
   audit:
     runs-on: ubuntu-latest
     steps:

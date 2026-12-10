@@ -23,6 +23,9 @@
     >
         <x-slot name="actions">
             @if (auth()->user()?->hasPermissionTo('catalog.products.create'))
+                <a href="{{ route('catalog.products.import') }}" class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-lg border border-border text-text hover:bg-surface-muted">
+                    Importar CSV
+                </a>
                 <a href="{{ route('catalog.products.create') }}" class="inline-flex items-center px-4 py-2 text-sm font-medium rounded-lg text-white bg-brand hover:bg-brand-hover">
                     Nuevo Producto
                 </a>

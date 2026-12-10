@@ -187,7 +187,7 @@ test('un negocio nuevo se registra y entra a su configuración', function () {
         ->set('password_confirmation', 'secreto123')
         ->call('submit')
         ->assertHasNoErrors()
-        ->assertRedirect(route('company.settings'));
+        ->assertRedirect(route('start'));
 
     $user = User::withoutGlobalScopes()->where('email', 'carla@c.test')->firstOrFail();
 
