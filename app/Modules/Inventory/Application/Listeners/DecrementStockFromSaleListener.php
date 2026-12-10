@@ -10,7 +10,7 @@ use App\Modules\Promotions\Domain\Models\Combo;
 use App\Modules\Sales\Domain\Events\SaleCreated;
 use App\Shared\Domain\ValueObjects\Money;
 
- // Note: Queued explicitly for async decouple but for MVP we run sync if desired. Let's run Sync.
+// Note: Queued explicitly for async decouple but for MVP we run sync if desired. Let's run Sync.
 
 final class DecrementStockFromSaleListener
 {
