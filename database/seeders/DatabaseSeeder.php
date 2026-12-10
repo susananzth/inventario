@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Modules\Company\Domain\Models\Branch;
+use App\Modules\Company\Domain\Models\Company;
 use App\Modules\Identity\Domain\Models\Role;
 use App\Modules\Identity\Domain\Models\User;
 use Illuminate\Database\Seeder;
@@ -27,20 +29,29 @@ final class DatabaseSeeder extends Seeder
             CurrencySeeder::class,
         ]);
 
-        \App\Modules\Company\Domain\Models\Company::updateOrCreate(
+        Company::updateOrCreate(
             ['id' => 1],
             [
                 'name' => 'InvexPyme Default Company',
                 'base_currency' => 'USD',
             ]
         );
-        
-        \App\Modules\Company\Domain\Models\Branch::updateOrCreate(
+
+        Branch::updateOrCreate(
             ['id' => 1],
             [
                 'company_id' => 1,
                 'name' => 'Sucursal Principal',
                 'address' => 'Centro',
+                'is_active' => true,
+            ]
+        );
+        Branch::updateOrCreate(
+            ['id' => 2],
+            [
+                'company_id' => 1,
+                'name' => 'Sucursal Norte',
+                'address' => 'Av. Norte 456',
                 'is_active' => true,
             ]
         );
@@ -59,13 +70,24 @@ final class DatabaseSeeder extends Seeder
         // ==========================================
         // SEEDERS DE DATOS DE PRUEBA (DATA DUMP)
         // ==========================================
-        // Estos seeders aportan data falsa y de pruebas para ver entidades 
+        // Estos seeders aportan data falsa y de pruebas para ver entidades
         // funcionando en el sistema (Catalogos, Promociones, Inventario, etc.)
         $this->call([
             CatalogSeeder::class,
             PromotionsSeeder::class,
+            PcgeSeeder::class,
             InventorySeeder::class,
             SalesSeeder::class,
+            PurchasesSeeder::class,
         ]);
+
+        $user = User::first();
+        $branch = Branch::first();
+        if ($user && $branch && ! $user->branches()->where('branch_id', $branch->id)->exists()) {
+            $user->branches()->attach($branch->id);
+            if (! $user->branches()->where('branch_id', 2)->exists()) {
+                $user->branches()->attach(2);
+            }
+        }
     }
 }

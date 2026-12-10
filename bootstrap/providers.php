@@ -1,8 +1,11 @@
 <?php
 
+use App\Modules\Accounting\Providers\AccountingServiceProvider;
+use App\Modules\Fiscal\Providers\FiscalServiceProvider;
 use App\Providers\AppServiceProvider;
 
 return [
     AppServiceProvider::class,
-    App\Modules\Fiscal\Providers\FiscalServiceProvider::class,
+    FiscalServiceProvider::class,
+    AccountingServiceProvider::class,
 ];

@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Application\Actions;
 
+use App\Modules\Sales\Domain\Events\AccountPaymentRegistered;
 use App\Modules\Sales\Domain\Models\AccountPayment;
 use App\Modules\Sales\Domain\Models\AccountsReceivable;
+use App\Shared\Domain\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class RegisterAccountPaymentAction
 {
-    public function execute(AccountsReceivable $account, int $userId, \App\Shared\Domain\ValueObjects\Money $amount, string $paymentMethod, ?string $reference = null): AccountPayment
+    public function execute(AccountsReceivable $account, int $userId, Money $amount, string $paymentMethod, ?string $reference = null): AccountPayment
     {
         if ($amount->amount <= 0) {
             throw ValidationException::withMessages(['amount' => 'El monto debe ser mayor a 0.']);
@@ -37,6 +39,9 @@ final class RegisterAccountPaymentAction
                 'paid_amount' => $newPaidAmount,
                 'status' => $status,
             ]);
+
+            $payment->load(['account.sale']); /* explicit load */
+            AccountPaymentRegistered::dispatch($payment);
 
             return $payment;
         });
