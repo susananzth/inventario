@@ -20,8 +20,11 @@ jobs:
         include:
           - php: '8.5'
             experimental: false
+            composer_flags: ''
           - php: '8.6' # la imagen de producción usa 8.6
             experimental: true
+            # paratest (dependencia de Pest, solo desarrollo) aún no declara soporte para PHP 8.6
+            composer_flags: '--ignore-platform-req=php'
     steps:
       - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
@@ -33,7 +36,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: composer install --no-interaction --prefer-dist --no-progress ${{ matrix.composer_flags }}
       - run: npm ci
       - run: npm run build
       - run: cp .env.example .env && php artisan key:generate
