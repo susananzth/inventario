@@ -11,13 +11,14 @@ use Exception;
 use Greenter\Model\Client\Client;
 use Greenter\Model\Company\Address;
 use Greenter\Model\Company\Company;
+use Greenter\Model\Response\BillResult;
 use Greenter\Model\Sale\FormaPagos\FormaPagoContado;
 use Greenter\Model\Sale\Invoice;
 use Greenter\Model\Sale\Legend;
 use Greenter\Model\Sale\SaleDetail;
 use Greenter\See;
 
-final class SunatProvider implements FiscalProviderInterface
+final readonly class SunatProvider implements FiscalProviderInterface
 {
     private See $see;
 
@@ -80,7 +81,7 @@ final class SunatProvider implements FiscalProviderInterface
                 $detail->setCodProducto($item->variant->sku ?? '001')
                     ->setUnidad('NIU')
                     ->setCantidad((float) $item->quantity)
-                    ->setDescripcion($item->name)
+                    ->setDescripcion($item->variant?->product->name ?? 'Producto')
                     ->setMtoBaseIgv($item->subtotal->toFloat())
                     ->setPorcentajeIgv(18.00)
                     ->setIgv(0.00)
@@ -116,7 +117,7 @@ final class SunatProvider implements FiscalProviderInterface
                 'number' => $docNumber,
                 'type' => $docType,
                 'error' => null,
-                'raw_response' => $res->getCdrResponse()->getDescription(),
+                'raw_response' => $res instanceof BillResult ? $res->getCdrResponse()?->getDescription() : null,
             ];
 
         } catch (Exception $e) {

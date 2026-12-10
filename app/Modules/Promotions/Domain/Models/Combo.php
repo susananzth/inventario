@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Promotions\Domain\Models;
 
+use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Infrastructure\Casts\MoneyCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property Money|null $price
+ */
 final class Combo extends Model
 {
     use HasFactory;
@@ -25,6 +29,7 @@ final class Combo extends Model
         'is_active' => 'boolean',
     ];
 
+    /** @return HasMany<ComboItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(ComboItem::class);

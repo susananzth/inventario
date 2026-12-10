@@ -23,11 +23,13 @@ final class ComboItem extends Model
         'quantity' => 'decimal:4',
     ];
 
+    /** @return BelongsTo<Combo, $this> */
     public function combo(): BelongsTo
     {
         return $this->belongsTo(Combo::class);
     }
 
+    /** @return BelongsTo<Variant, $this> */
     public function variant(): BelongsTo
     {
         return $this->belongsTo(Variant::class);

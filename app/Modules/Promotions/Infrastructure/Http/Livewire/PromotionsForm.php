@@ -92,7 +92,7 @@ final class PromotionsForm extends Component
 
         session()->flash('success', 'Promoción guardada exitosamente.');
 
-        return redirect()->route('promotions.auto');
+        return to_route('promotions.auto');
     }
 
     public function render()

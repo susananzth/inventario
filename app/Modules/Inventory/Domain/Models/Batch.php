@@ -25,6 +25,7 @@ final class Batch extends Model
         'expiration_date' => 'date',
     ];
 
+    /** @return BelongsTo<Variant, $this> */
     public function variant(): BelongsTo
     {
         return $this->belongsTo(Variant::class);

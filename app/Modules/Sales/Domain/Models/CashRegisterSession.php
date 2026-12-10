@@ -34,11 +34,13 @@ final class CashRegisterSession extends Model
         'difference' => 'decimal:2',
     ];
 
+    /** @return BelongsTo<CashRegister, $this> */
     public function cashRegister(): BelongsTo
     {
         return $this->belongsTo(CashRegister::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

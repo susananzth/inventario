@@ -10,7 +10,7 @@ use App\Modules\Inventory\Domain\Models\InventoryMovement;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-final class RegisterMovementAction
+final readonly class RegisterMovementAction
 {
     public function __construct(private GetStockAction $getStockAction) {}
 
@@ -57,7 +57,7 @@ final class RegisterMovementAction
         }
 
         $movement->save();
-        InventoryMovementRegistered::dispatch($movement);
+        event(new InventoryMovementRegistered($movement));
 
         return $movement;
     }

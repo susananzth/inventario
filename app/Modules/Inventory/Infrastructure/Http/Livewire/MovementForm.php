@@ -8,6 +8,8 @@ use App\Modules\Catalog\Domain\Models\Variant;
 use App\Modules\Company\Domain\Models\Branch;
 use App\Modules\Inventory\Application\Actions\RegisterMovementAction;
 use App\Modules\Inventory\Application\DTOs\MovementData;
+use App\Shared\Application\Contracts\CompanySettingsProvider;
+use App\Shared\Domain\ValueObjects\Money;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -59,14 +61,14 @@ final class MovementForm extends Component
                 user_id: auth()->id(),
                 type: $this->type,
                 quantity: (float) $this->quantity,
-                cost: 0, // Should be fetched from product average/FIFO algorithm
+                cost: Money::fromFloat(0, resolve(CompanySettingsProvider::class)->current()->currency), // TODO: costo promedio/PEPS
                 status: $this->status,
                 reason: $this->reason
             ));
 
             session()->flash('success', 'Movimiento registrado correctamente.');
 
-            return redirect()->route('inventory.kardex');
+            return to_route('inventory.kardex');
         } catch (\Exception $e) {
             $this->addError('quantity', $e->getMessage());
         }

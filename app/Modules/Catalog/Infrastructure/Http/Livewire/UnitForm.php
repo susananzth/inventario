@@ -64,7 +64,7 @@ final class UnitForm extends Component
             session()->flash('success', 'Unidad creada correctamente.');
         }
 
-        return redirect()->route('catalog.units');
+        return to_route('catalog.units');
     }
 
     public function render()

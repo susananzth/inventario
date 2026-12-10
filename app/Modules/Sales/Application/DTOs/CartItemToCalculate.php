@@ -6,12 +6,12 @@ namespace App\Modules\Sales\Application\DTOs;
 
 use App\Shared\Domain\ValueObjects\Money;
 
-final class CartItemToCalculate
+final readonly class CartItemToCalculate
 {
     public function __construct(
-        public readonly ?int $variantId,
-        public readonly ?int $comboId,
-        public readonly float $quantity,
-        public readonly Money $unitPrice,
+        public ?int $variantId,
+        public ?int $comboId,
+        public float $quantity,
+        public Money $unitPrice,
     ) {}
 }

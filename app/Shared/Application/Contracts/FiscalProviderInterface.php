@@ -14,6 +14,7 @@ interface FiscalProviderInterface
      * @return array{
      *     success: bool,
      *     number?: string|null,
+     *     type?: string|null,
      *     error?: string|null,
      *     raw_response?: array|string|null
      * }

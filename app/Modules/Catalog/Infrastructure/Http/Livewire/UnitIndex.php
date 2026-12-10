@@ -46,7 +46,7 @@ final class UnitIndex extends Component
                 ->orWhere('short_name', 'like', '%'.$this->search.'%');
         }
 
-        $query->orderBy($this->sortColumn ?? 'name', $this->sortDirection);
+        $query->orderBy($this->sortColumn, $this->sortDirection);
 
         return view('livewire.catalog.units-index', [
             'units' => $query->paginate($this->perPage),

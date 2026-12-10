@@ -29,6 +29,7 @@ final class Company extends Model
         'allow_negative_stock' => 'boolean',
     ];
 
+    /** @return HasMany<Branch, $this> */
     public function branches(): HasMany
     {
         return $this->hasMany(Branch::class);

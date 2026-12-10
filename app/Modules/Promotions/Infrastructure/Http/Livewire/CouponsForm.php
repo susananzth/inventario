@@ -78,7 +78,7 @@ final class CouponsForm extends Component
             'discount_type' => $this->discountType,
             'min_cart_amount' => Money::fromFloat((float) $this->minCartAmount, $currency),
             'max_uses' => $this->maxUses === '' || $this->maxUses === null ? null : (int) $this->maxUses,
-            'expires_at' => $this->expiresAt ? $this->expiresAt : null,
+            'expires_at' => $this->expiresAt ?: null,
             'is_active' => $this->isActive,
         ];
 
@@ -94,7 +94,7 @@ final class CouponsForm extends Component
 
         session()->flash('success', 'Cupón guardado exitosamente.');
 
-        return redirect()->route('promotions.coupons');
+        return to_route('promotions.coupons');
     }
 
     public function render()

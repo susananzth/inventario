@@ -19,13 +19,13 @@ use Illuminate\Validation\ValidationException;
  * qué producto y cuántas unidades. Precios, descuentos, impuesto y total salen
  * siempre de la base de datos y de la configuración de la empresa.
  */
-final class PriceCartAction
+final readonly class PriceCartAction
 {
-    public const MAX_QUANTITY = 100000;
+    public const int MAX_QUANTITY = 100000;
 
     public function __construct(
-        private readonly CalculateCartTotalsAction $calculator,
-        private readonly CompanySettingsProvider $settings,
+        private CalculateCartTotalsAction $calculator,
+        private CompanySettingsProvider $settings,
     ) {}
 
     /**

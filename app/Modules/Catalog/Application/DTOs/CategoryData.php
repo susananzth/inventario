@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Application\DTOs;
 
-final class CategoryData
+final readonly class CategoryData
 {
     public function __construct(
-        public readonly string $name,
-        public readonly ?int $parent_id,
+        public string $name,
+        public ?int $parent_id,
     ) {}
 
     public static function fromArray(array $data): self

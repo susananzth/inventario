@@ -21,21 +21,25 @@ final class Product extends Model
         'base_unit_id',
     ];
 
+    /** @return BelongsTo<Category, $this> */
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }
 
+    /** @return BelongsTo<Unit, $this> */
     public function baseUnit(): BelongsTo
     {
         return $this->belongsTo(Unit::class, 'base_unit_id');
     }
 
+    /** @return HasMany<Variant, $this> */
     public function variants(): HasMany
     {
         return $this->hasMany(Variant::class);
     }
 
+    /** @return HasMany<ProductUnit, $this> */
     public function productUnits(): HasMany
     {
         return $this->hasMany(ProductUnit::class);

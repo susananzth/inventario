@@ -6,13 +6,13 @@ namespace App\Modules\Sales\Application\DTOs;
 
 use App\Shared\Domain\ValueObjects\Money;
 
-final class SaleItemData
+final readonly class SaleItemData
 {
     public function __construct(
-        public readonly ?int $variant_id,
-        public readonly float $quantity,
-        public readonly Money $unit_price,
-        public readonly Money $subtotal,
-        public readonly ?int $combo_id = null,
+        public ?int $variant_id,
+        public float $quantity,
+        public Money $unit_price,
+        public Money $subtotal,
+        public ?int $combo_id = null,
     ) {}
 }

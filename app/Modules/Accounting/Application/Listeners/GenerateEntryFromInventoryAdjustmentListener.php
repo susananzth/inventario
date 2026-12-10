@@ -6,9 +6,10 @@ namespace App\Modules\Accounting\Application\Listeners;
 
 use App\Modules\Accounting\Application\Actions\CreateAccountingEntryAction;
 use App\Modules\Inventory\Domain\Events\InventoryMovementRegistered;
+use App\Modules\Inventory\Domain\Models\InventoryMovement;
 use App\Shared\Domain\ValueObjects\Money;
 
-final class GenerateEntryFromInventoryAdjustmentListener
+final readonly class GenerateEntryFromInventoryAdjustmentListener
 {
     public function __construct(private CreateAccountingEntryAction $createAction) {}
 
@@ -49,7 +50,7 @@ final class GenerateEntryFromInventoryAdjustmentListener
 
         $this->createAction->execute(
             branchId: $mov->branch_id,
-            referenceType: 'App\Modules\Inventory\Domain\Models\InventoryMovement',
+            referenceType: InventoryMovement::class,
             referenceId: $mov->id,
             description: 'Ajuste/Costo Inventario: '.$mov->reason,
             date: $mov->created_at->toDateString(),

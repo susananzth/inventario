@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Application\DTOs;
 
-final class UnitData
+final readonly class UnitData
 {
     public function __construct(
-        public readonly string $name,
-        public readonly string $short_name,
+        public string $name,
+        public string $short_name,
     ) {}
 
     public static function fromArray(array $data): self

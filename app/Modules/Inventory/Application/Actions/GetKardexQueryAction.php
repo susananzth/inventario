@@ -12,8 +12,7 @@ final class GetKardexQueryAction
     public function execute(?int $branchId = null, ?int $variantId = null, string $status = 'disponible'): Builder
     {
         $query = InventoryMovement::with(['variant.product', 'batch', 'user', 'branch'])
-            ->where('status', $status)
-            ->orderBy('created_at', 'desc')
+            ->where('status', $status)->latest()
             ->orderBy('id', 'desc');
 
         if ($branchId !== null) {

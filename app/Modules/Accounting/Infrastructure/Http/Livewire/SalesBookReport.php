@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounting\Infrastructure\Http\Livewire;
 
 use App\Modules\Accounting\Domain\Models\Entry;
+use App\Modules\Sales\Domain\Models\Sale;
 use App\Shared\Infrastructure\Support\HasDatatable;
 use App\Shared\Infrastructure\Support\RequiresPermission;
 use Livewire\Attributes\Layout;
@@ -31,7 +32,7 @@ final class SalesBookReport extends Component
     public function render()
     {
         $entries = Entry::with(['reference', 'details.account'])
-            ->where('reference_type', 'App\\Modules\\Sales\\Domain\\Models\\Sale')
+            ->where('reference_type', Sale::class)
             ->whereBetween('entry_date', [$this->startDate, $this->endDate])
             ->orderBy($this->sortColumn, $this->sortDirection)
             ->paginate($this->perPage);

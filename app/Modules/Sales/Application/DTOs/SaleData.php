@@ -6,24 +6,24 @@ namespace App\Modules\Sales\Application\DTOs;
 
 use App\Shared\Domain\ValueObjects\Money;
 
-final class SaleData
+final readonly class SaleData
 {
     /**
      * @param  SaleItemData[]  $items
      * @param  SalePaymentData[]  $payments
      */
     public function __construct(
-        public readonly int $branch_id,
-        public readonly int $cash_register_session_id,
-        public readonly int $user_id,
-        public readonly ?int $customer_id,
-        public readonly Money $subtotal,
-        public readonly Money $discount,
-        public readonly Money $tax_amount,
-        public readonly Money $total,
-        public readonly string $payment_condition,
-        public readonly array $items,
-        public readonly array $payments,
-        public readonly ?string $idempotency_key = null,
+        public int $branch_id,
+        public int $cash_register_session_id,
+        public int $user_id,
+        public ?int $customer_id,
+        public Money $subtotal,
+        public Money $discount,
+        public Money $tax_amount,
+        public Money $total,
+        public string $payment_condition,
+        public array $items,
+        public array $payments,
+        public ?string $idempotency_key = null,
     ) {}
 }

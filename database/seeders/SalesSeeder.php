@@ -27,7 +27,7 @@ class SalesSeeder extends Seeder
         }
 
         $cajaPrincipal = CashRegister::firstOrCreate(['branch_id' => $branch->id, 'name' => 'Caja Principal (Efectivo y Tarjeta)']);
-        $cajaSecund = CashRegister::firstOrCreate(['branch_id' => $branch->id, 'name' => 'Caja Secundaria (Solo Efectivo)']);
+        CashRegister::firstOrCreate(['branch_id' => $branch->id, 'name' => 'Caja Secundaria (Solo Efectivo)']);
 
         $variants = Variant::all();
         if ($variants->isEmpty()) {
@@ -36,25 +36,25 @@ class SalesSeeder extends Seeder
 
         $combos = Combo::all();
 
-        $openAction = app(OpenRegisterAction::class);
+        $openAction = resolve(OpenRegisterAction::class);
         try {
             $session = $openAction->execute($cajaPrincipal, $user->id, 100.0);
-        } catch (\Exception $e) {
+        } catch (\Exception) {
             $session = CashRegisterSession::where('cash_register_id', $cajaPrincipal->id)->whereNull('closed_at')->first();
         }
         if (! $session) {
             return;
         }
 
-        $saleAction = app(CreateSaleAction::class);
+        $saleAction = resolve(CreateSaleAction::class);
 
         for ($i = 0; $i < 20; $i++) {
-            $numItems = rand(1, 4);
+            $numItems = random_int(1, 4);
             $items = [];
             $subtotalCalc = 0;
 
             // Maybe add a combo (30% chance)
-            if (rand(1, 10) > 7 && $combos->isNotEmpty()) {
+            if (random_int(1, 10) > 7 && $combos->isNotEmpty()) {
                 $c = $combos->random();
                 $itemSubtotal = clone $c->price;
                 $items[] = new SaleItemData(
@@ -69,7 +69,7 @@ class SalesSeeder extends Seeder
 
             for ($j = 0; $j < $numItems; $j++) {
                 $v = $variants->random();
-                $qty = (float) rand(1, 4);
+                $qty = (float) random_int(1, 4);
                 $itemSubtotal = Money::fromFloat($v->price->toFloat() * $qty);
 
                 $items[] = new SaleItemData(
@@ -84,7 +84,7 @@ class SalesSeeder extends Seeder
 
             // Mock discounts (coupon or general promo)
             $discountCalc = 0;
-            if (rand(1, 10) > 7) {
+            if (random_int(1, 10) > 7) {
                 // 10% discount
                 $discountCalc = $subtotalCalc * 0.10;
                 $subtotalCalc -= $discountCalc;
@@ -99,10 +99,10 @@ class SalesSeeder extends Seeder
             $totMoney = Money::fromFloat($totalCalc);
 
             $payments = [];
-            $condition = rand(1, 10) > 3 ? 'contado' : 'credito';
+            $condition = random_int(1, 10) > 3 ? 'contado' : 'credito';
             if ($condition === 'contado') {
                 $payments[] = new SalePaymentData(
-                    payment_method: rand(1, 10) > 5 ? 'efectivo' : 'tarjeta',
+                    payment_method: random_int(1, 10) > 5 ? 'efectivo' : 'tarjeta',
                     amount: clone $totMoney,
                 );
             }
@@ -121,7 +121,7 @@ class SalesSeeder extends Seeder
                     items: $items,
                     payments: $payments
                 ));
-            } catch (\Exception $e) {
+            } catch (\Exception) {
             }
         }
     }

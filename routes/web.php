@@ -4,10 +4,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     if (auth()->check()) {
-        return redirect()->route('identity.roles');
+        return to_route('identity.roles');
     }
 
-    return redirect()->route('login');
+    return to_route('login');
 });
 
 // Registrar rutas modulares

@@ -47,7 +47,7 @@ beforeEach(function () {
 });
 
 test('it can register movement and stock is isolated by status and branch', function () {
-    $action = app(RegisterMovementAction::class);
+    $action = resolve(RegisterMovementAction::class);
 
     // Enter 10 available in Branch A
     $action->execute(new MovementData(
@@ -63,7 +63,7 @@ test('it can register movement and stock is isolated by status and branch', func
     ));
 
     // Stock query checks
-    $stockAction = app(GetStockAction::class);
+    $stockAction = resolve(GetStockAction::class);
 
     expect($stockAction->execute($this->branchA->id, $this->variant->id))->toBe(10.0);
     expect($stockAction->execute($this->branchB->id, $this->variant->id))->toBe(0.0);
@@ -78,7 +78,7 @@ test('it can register movement and stock is isolated by status and branch', func
 });
 
 test('it prevents negative stock for available items', function () {
-    $action = app(RegisterMovementAction::class);
+    $action = resolve(RegisterMovementAction::class);
 
     // Try dropping 5 when stock is 0
     expect(function () use ($action) {
@@ -97,10 +97,10 @@ test('it prevents negative stock for available items', function () {
 });
 
 test('transfer initiates and consumes in-transit logic correctly', function () {
-    $regAction = app(RegisterMovementAction::class);
+    $regAction = resolve(RegisterMovementAction::class);
     $regAction->execute(new MovementData($this->branchA->id, $this->variant->id, null, $this->user->id, 'in', 20, Money::fromFloat(10), 'disponible', 'Load'));
 
-    $initAction = app(InitiateTransferAction::class);
+    $initAction = resolve(InitiateTransferAction::class);
     $transfer = $initAction->execute(new TransferData(
         source_branch_id: $this->branchA->id,
         destination_branch_id: $this->branchB->id,
@@ -110,7 +110,7 @@ test('transfer initiates and consumes in-transit logic correctly', function () {
         ]
     ));
 
-    $stockAction = app(GetStockAction::class);
+    $stockAction = resolve(GetStockAction::class);
 
     // Source available should be 15
     expect($stockAction->execute($this->branchA->id, $this->variant->id))->toBe(15.0);
@@ -122,7 +122,7 @@ test('transfer initiates and consumes in-transit logic correctly', function () {
     expect($stockAction->execute($this->branchB->id, $this->variant->id))->toBe(0.0);
 
     // Confirm it
-    $confirmAction = app(ConfirmTransferAction::class);
+    $confirmAction = resolve(ConfirmTransferAction::class);
     $confirmAction->execute($transfer, $this->user->id);
 
     // Transit is cleared, stock arrives at B

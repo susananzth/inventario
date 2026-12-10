@@ -11,7 +11,7 @@ use App\Shared\Domain\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-final class InitiateTransferAction
+final readonly class InitiateTransferAction
 {
     public function __construct(
         private RegisterMovementAction $registerMovementAction

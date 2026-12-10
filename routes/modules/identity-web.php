@@ -22,7 +22,7 @@ Route::middleware('auth')->group(function () {
         request()->session()->invalidate();
         request()->session()->regenerateToken();
 
-        return redirect()->route('login');
+        return to_route('login');
     })->name('logout');
 
     Route::get('/identity/roles', RoleIndex::class)->name('identity.roles');

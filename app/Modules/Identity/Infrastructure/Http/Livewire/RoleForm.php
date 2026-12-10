@@ -82,7 +82,7 @@ final class RoleForm extends Component
         $dto = RoleData::fromArray([
             'name' => $this->name,
             'slug' => $this->slug,
-            'permission_ids' => array_map('intval', $this->selectedPermissionIds),
+            'permission_ids' => array_map(intval(...), $this->selectedPermissionIds),
         ]);
 
         if ($this->isEdit && $this->role) {
@@ -93,7 +93,7 @@ final class RoleForm extends Component
             session()->flash('success', 'Rol creado con éxito.');
         }
 
-        return redirect()->route('identity.roles');
+        return to_route('identity.roles');
     }
 
     public function render()

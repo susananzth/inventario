@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Modules\Catalog\Application\DTOs;
 
-final class ProductData
+final readonly class ProductData
 {
     /**
      * @param  array<VariantData>  $variants
      * @param  array<array{unit_id: int, conversion_factor: float}>  $product_units
      */
     public function __construct(
-        public readonly string $name,
-        public readonly ?string $description,
-        public readonly ?string $brand,
-        public readonly ?int $category_id,
-        public readonly int $base_unit_id,
-        public readonly array $variants = [],
-        public readonly array $product_units = [],
+        public string $name,
+        public ?string $description,
+        public ?string $brand,
+        public ?int $category_id,
+        public int $base_unit_id,
+        public array $variants = [],
+        public array $product_units = [],
     ) {}
 
     public static function fromArray(array $data): self

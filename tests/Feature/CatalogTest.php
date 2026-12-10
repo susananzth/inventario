@@ -28,7 +28,7 @@ beforeEach(function () {
 });
 
 test('can create a unit through action', function () {
-    $action = app(CreateUnitAction::class);
+    $action = resolve(CreateUnitAction::class);
     $unit = $action->execute(new UnitData('Caja', 'CJ'));
 
     expect($unit->name)->toBe('Caja');
@@ -36,7 +36,7 @@ test('can create a unit through action', function () {
 });
 
 test('can create a category through action', function () {
-    $action = app(CreateCategoryAction::class);
+    $action = resolve(CreateCategoryAction::class);
     $category = $action->execute(new CategoryData('Electronics', null));
 
     expect($category->name)->toBe('Electronics');
@@ -46,7 +46,7 @@ test('create product action generates implicit variant when none provided', func
     $unit = Unit::create(['name' => 'Piece', 'short_name' => 'PZ']);
     $category = Category::create(['name' => 'Tech']);
 
-    $action = app(CreateProductAction::class);
+    $action = resolve(CreateProductAction::class);
 
     $dto = ProductData::fromArray([
         'name' => 'Smartphone',
@@ -77,7 +77,7 @@ test('create product action generates implicit variant when none provided', func
 test('create product action handles explicit variants', function () {
     $unit = Unit::create(['name' => 'Piece', 'short_name' => 'PZ']);
 
-    $action = app(CreateProductAction::class);
+    $action = resolve(CreateProductAction::class);
 
     $dto = ProductData::fromArray([
         'name' => 'T-Shirt',

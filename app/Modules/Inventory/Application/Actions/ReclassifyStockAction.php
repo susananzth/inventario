@@ -9,7 +9,7 @@ use App\Shared\Domain\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-final class ReclassifyStockAction
+final readonly class ReclassifyStockAction
 {
     public function __construct(
         private RegisterMovementAction $registerMovementAction,
@@ -27,7 +27,6 @@ final class ReclassifyStockAction
         $availableInEvaluation = $this->getStockAction->execute(
             branchId: $branchId,
             variantId: $variantId,
-            batchId: null,
             status: 'en_evaluacion'
         );
 
@@ -48,8 +47,7 @@ final class ReclassifyStockAction
                 quantity: $quantity,
                 cost: Money::fromFloat(0.0),
                 status: 'en_evaluacion',
-                reason: 'Salida por Reclasificación (Fin de evaluación)',
-                reference: null
+                reason: 'Salida por Reclasificación (Fin de evaluación)'
             ));
 
             // In to target condition
@@ -62,8 +60,7 @@ final class ReclassifyStockAction
                 quantity: $quantity,
                 cost: Money::fromFloat(0.0),
                 status: $newCondition,
-                reason: 'Entrada por Reclasificación',
-                reference: null
+                reason: 'Entrada por Reclasificación'
             ));
         });
     }

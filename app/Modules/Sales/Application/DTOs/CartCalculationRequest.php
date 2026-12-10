@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Application\DTOs;
 
-final class CartCalculationRequest
+final readonly class CartCalculationRequest
 {
     /** @param CartItemToCalculate[] $items */
     public function __construct(
-        public readonly array $items,
-        public readonly ?string $couponCode = null
+        public array $items,
+        public ?string $couponCode = null
     ) {}
 }

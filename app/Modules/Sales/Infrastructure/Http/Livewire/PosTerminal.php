@@ -25,12 +25,17 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
+/**
+ * @property-read PricedCart $priced
+ * @property-read CashRegisterSession|null $activeSession
+ * @property-read Collection<int, Variant|Combo> $catalog
+ */
 #[Layout('components.layouts.app')]
 final class PosTerminal extends Component
 {
     use RequiresPermission;
 
-    private const PAYMENT_METHODS = ['efectivo', 'tarjeta', 'transferencia'];
+    private const array PAYMENT_METHODS = ['efectivo', 'tarjeta', 'transferencia'];
 
     /** Turno de caja abierto del usuario. Bloqueado: el navegador no puede cambiarlo. */
     #[Locked]
@@ -88,7 +93,7 @@ final class PosTerminal extends Component
     public function priced(): PricedCart
     {
         try {
-            return app(PriceCartAction::class)->execute($this->cart, $this->appliedCoupon);
+            return resolve(PriceCartAction::class)->execute($this->cart, $this->appliedCoupon);
         } catch (ValidationException $e) {
             // Carrito manipulado o desactualizado (producto sin precio, cantidad inválida):
             // se vacía en vez de romper la pantalla.
@@ -96,7 +101,7 @@ final class PosTerminal extends Component
             $this->cart = [];
             $this->appliedCoupon = null;
 
-            return app(PriceCartAction::class)->execute([], null);
+            return resolve(PriceCartAction::class)->execute([]);
         }
     }
 
@@ -107,7 +112,7 @@ final class PosTerminal extends Component
         $like = '%'.addcslashes($term, '%_\\').'%';
 
         $variants = Variant::with('product')
-            ->when($term !== '', function ($query) use ($like) {
+            ->when($term !== '', function ($query) use ($like, $term) {
                 $query->whereHas('product', fn ($q) => $q->where('name', 'like', $like))
                     ->orWhere('sku', 'like', $like)
                     ->orWhere('barcode', $term);
@@ -185,7 +190,7 @@ final class PosTerminal extends Component
         }
 
         try {
-            app(PriceCartAction::class)->execute($this->cart, $code);
+            resolve(PriceCartAction::class)->execute($this->cart, $code);
             $this->appliedCoupon = $code;
         } catch (ValidationException $e) {
             $this->appliedCoupon = null;
@@ -241,7 +246,7 @@ final class PosTerminal extends Component
         }
 
         try {
-            $priced = app(PriceCartAction::class)->execute($this->cart, $this->appliedCoupon);
+            $priced = resolve(PriceCartAction::class)->execute($this->cart, $this->appliedCoupon);
             $totals = $priced->totals;
             $currency = $totals->finalTotal->currency;
 
@@ -255,9 +260,9 @@ final class PosTerminal extends Component
 
             $paymentData = [];
             foreach ($this->payments as $payment) {
-                $amount = (float) ($payment['amount'] ?? 0);
+                $amount = (float) $payment['amount'];
 
-                if (! in_array($payment['method'] ?? null, self::PAYMENT_METHODS, true) || $amount < 0) {
+                if (! in_array($payment['method'], self::PAYMENT_METHODS, true) || $amount < 0) {
                     throw ValidationException::withMessages(['pos' => 'Hay un método de pago no válido.']);
                 }
 
@@ -301,7 +306,7 @@ final class PosTerminal extends Component
     private function tryReplaceCart(array $next): void
     {
         try {
-            app(PriceCartAction::class)->execute($next, $this->appliedCoupon);
+            resolve(PriceCartAction::class)->execute($next, $this->appliedCoupon);
             $this->cart = $next;
         } catch (ValidationException $e) {
             $this->addError('pos', collect($e->errors())->flatten()->first());

@@ -1,0 +1,94 @@
+deptrac:
+  skip_violations:
+    App\Modules\Accounting\Application\Listeners\GenerateEntryFromAccountPaymentListener:
+      - App\Modules\Sales\Domain\Events\AccountPaymentRegistered
+      - App\Modules\Sales\Domain\Models\AccountPayment
+    App\Modules\Accounting\Application\Listeners\GenerateEntryFromInventoryAdjustmentListener:
+      - App\Modules\Inventory\Domain\Events\InventoryMovementRegistered
+      - App\Modules\Inventory\Domain\Models\InventoryMovement
+    App\Modules\Accounting\Application\Listeners\GenerateEntryFromSaleListener:
+      - App\Modules\Sales\Domain\Events\SaleCreated
+      - App\Modules\Sales\Domain\Models\Sale
+    App\Modules\Accounting\Application\Listeners\GenerateEntryFromSaleReturnListener:
+      - App\Modules\Sales\Domain\Events\SaleReturned
+      - App\Modules\Sales\Domain\Models\SaleReturn
+    App\Modules\Accounting\Infrastructure\Http\Livewire\SalesBookReport:
+      - App\Modules\Sales\Domain\Models\Sale
+    App\Modules\Accounting\Providers\AccountingServiceProvider:
+      - App\Modules\Inventory\Domain\Events\InventoryMovementRegistered
+      - App\Modules\Sales\Domain\Events\AccountPaymentRegistered
+      - App\Modules\Sales\Domain\Events\SaleCreated
+      - App\Modules\Sales\Domain\Events\SaleReturned
+    App\Modules\Company\Application\Actions\AssignUserBranchesAction:
+      - App\Modules\Identity\Domain\Models\User
+    App\Modules\Company\Domain\Models\Branch:
+      - App\Modules\Identity\Domain\Models\User
+      - App\Modules\Sales\Domain\Models\Sale
+    App\Modules\Company\Infrastructure\Http\Livewire\BranchAssignUsers:
+      - App\Modules\Identity\Domain\Models\User
+    App\Modules\Fiscal\Application\Jobs\EmitFiscalDocumentJob:
+      - App\Modules\Sales\Domain\Models\Sale
+    App\Modules\Fiscal\Application\Listeners\EmitFiscalDocumentListener:
+      - App\Modules\Sales\Domain\Events\SaleCreated
+    App\Modules\Fiscal\Infrastructure\Providers\SunatProvider:
+      - App\Modules\Sales\Domain\Models\Sale
+    App\Modules\Fiscal\Providers\FiscalServiceProvider:
+      - App\Modules\Sales\Domain\Events\SaleCreated
+    App\Modules\Identity\Domain\Models\User:
+      - App\Modules\Company\Domain\Models\Branch
+    App\Modules\Inventory\Application\Listeners\DecrementStockFromSaleListener:
+      - App\Modules\Promotions\Domain\Models\Combo
+      - App\Modules\Sales\Domain\Events\SaleCreated
+    App\Modules\Inventory\Application\Listeners\IncrementStockFromReturnListener:
+      - App\Modules\Promotions\Domain\Models\Combo
+      - App\Modules\Sales\Domain\Events\SaleReturned
+    App\Modules\Inventory\Domain\Models\Batch:
+      - App\Modules\Catalog\Domain\Models\Variant
+    App\Modules\Inventory\Domain\Models\InventoryMovement:
+      - App\Modules\Catalog\Domain\Models\Variant
+      - App\Modules\Company\Domain\Models\Branch
+      - App\Modules\Identity\Domain\Models\User
+    App\Modules\Inventory\Domain\Models\InventoryTransfer:
+      - App\Modules\Company\Domain\Models\Branch
+      - App\Modules\Identity\Domain\Models\User
+    App\Modules\Inventory\Domain\Models\InventoryTransferItem:
+      - App\Modules\Catalog\Domain\Models\Variant
+    App\Modules\Inventory\Domain\Models\StockAlert:
+      - App\Modules\Catalog\Domain\Models\Variant
+      - App\Modules\Company\Domain\Models\Branch
+    App\Modules\Inventory\Infrastructure\Http\Livewire\MovementForm:
+      - App\Modules\Catalog\Domain\Models\Variant
+      - App\Modules\Company\Domain\Models\Branch
+    App\Modules\Promotions\Domain\Models\ComboItem:
+      - App\Modules\Catalog\Domain\Models\Variant
+    App\Modules\Promotions\Infrastructure\Http\Livewire\CombosForm:
+      - App\Modules\Catalog\Domain\Models\Variant
+    App\Modules\Sales\Application\Actions\CalculateCartTotalsAction:
+      - App\Modules\Promotions\Domain\Models\Coupon
+      - App\Modules\Promotions\Domain\Models\Promotion
+    App\Modules\Sales\Application\Actions\PriceCartAction:
+      - App\Modules\Catalog\Domain\Models\Variant
+      - App\Modules\Promotions\Domain\Models\Combo
+    App\Modules\Sales\Domain\Models\AccountPayment:
+      - App\Modules\Identity\Domain\Models\User
+    App\Modules\Sales\Domain\Models\CashRegister:
+      - App\Modules\Company\Domain\Models\Branch
+    App\Modules\Sales\Domain\Models\CashRegisterSession:
+      - App\Modules\Identity\Domain\Models\User
+    App\Modules\Sales\Domain\Models\Sale:
+      - App\Modules\Company\Domain\Models\Branch
+      - App\Modules\Identity\Domain\Models\User
+    App\Modules\Sales\Domain\Models\SaleItem:
+      - App\Modules\Catalog\Domain\Models\Variant
+    App\Modules\Sales\Domain\Models\SaleReturn:
+      - App\Modules\Identity\Domain\Models\User
+    App\Modules\Sales\Infrastructure\Http\Livewire\PosTerminal:
+      - App\Modules\Catalog\Domain\Models\Variant
+      - App\Modules\Promotions\Domain\Models\Combo
+      - App\Modules\Promotions\Domain\Models\Coupon
+    App\Modules\Sales\Infrastructure\Http\Livewire\SalesHistory:
+      - App\Modules\Fiscal\Application\Jobs\EmitFiscalDocumentJob
+    App\Shared\Application\Contracts\FiscalProviderInterface:
+      - App\Modules\Sales\Domain\Models\Sale
+    App\Shared\Infrastructure\Navigation\ModuleMenu:
+      - App\Modules\Identity\Domain\Models\User

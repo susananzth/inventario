@@ -64,7 +64,7 @@ final class ResetPassword extends Component
 
         session()->flash('status', $status);
 
-        return redirect()->route('login');
+        return to_route('login');
     }
 
     public function render()

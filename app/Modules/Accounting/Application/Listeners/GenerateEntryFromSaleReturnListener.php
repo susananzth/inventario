@@ -6,10 +6,11 @@ namespace App\Modules\Accounting\Application\Listeners;
 
 use App\Modules\Accounting\Application\Actions\CreateAccountingEntryAction;
 use App\Modules\Sales\Domain\Events\SaleReturned;
+use App\Modules\Sales\Domain\Models\SaleReturn;
 use App\Shared\Application\Contracts\CompanySettingsProvider;
 use App\Shared\Domain\ValueObjects\Money;
 
-final class GenerateEntryFromSaleReturnListener
+final readonly class GenerateEntryFromSaleReturnListener
 {
     public function __construct(
         private CreateAccountingEntryAction $createAction,
@@ -54,7 +55,7 @@ final class GenerateEntryFromSaleReturnListener
 
         $this->createAction->execute(
             branchId: $return->sale->branch_id ?? null,
-            referenceType: 'App\Modules\Sales\Domain\Models\SaleReturn',
+            referenceType: SaleReturn::class,
             referenceId: $return->id,
             description: 'Devolución de Venta #'.$return->sale_id,
             date: $return->created_at->toDateString(),

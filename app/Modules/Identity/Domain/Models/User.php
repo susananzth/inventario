@@ -44,6 +44,7 @@ class User extends Authenticatable
         ];
     }
 
+    /** @return BelongsToMany<Branch, $this> */
     public function branches(): BelongsToMany
     {
         return $this->belongsToMany(Branch::class, 'branch_user')->withTimestamps();

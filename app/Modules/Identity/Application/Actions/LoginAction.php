@@ -13,9 +13,9 @@ use Illuminate\Validation\ValidationException;
 
 final class LoginAction
 {
-    private const MAX_ATTEMPTS = 5;
+    private const int MAX_ATTEMPTS = 5;
 
-    private const DECAY_SECONDS = 60;
+    private const int DECAY_SECONDS = 60;
 
     /**
      * @throws ValidationException

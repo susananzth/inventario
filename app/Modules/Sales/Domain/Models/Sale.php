@@ -6,12 +6,19 @@ namespace App\Modules\Sales\Domain\Models;
 
 use App\Modules\Company\Domain\Models\Branch;
 use App\Modules\Identity\Domain\Models\User;
+use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Infrastructure\Casts\MoneyCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * @property Money|null $subtotal
+ * @property Money|null $discount
+ * @property Money|null $tax_amount
+ * @property Money|null $total
+ */
 final class Sale extends Model
 {
     use HasFactory;
@@ -41,26 +48,31 @@ final class Sale extends Model
         'total' => MoneyCast::class.':total_amount,total_currency',
     ];
 
+    /** @return BelongsTo<Branch, $this> */
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /** @return BelongsTo<CashRegisterSession, $this> */
     public function session(): BelongsTo
     {
         return $this->belongsTo(CashRegisterSession::class, 'cash_register_session_id');
     }
 
+    /** @return HasMany<SaleItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(SaleItem::class);
     }
 
+    /** @return HasMany<SalePayment, $this> */
     public function payments(): HasMany
     {
         return $this->hasMany(SalePayment::class);

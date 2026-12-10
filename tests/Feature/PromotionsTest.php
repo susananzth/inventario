@@ -29,7 +29,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 test('pricing engine calculates base price correctly without promotions', function () {
-    $action = app(CalculateCartTotalsAction::class);
+    $action = resolve(CalculateCartTotalsAction::class);
 
     $request = new CartCalculationRequest([
         new CartItemToCalculate(1, null, 2, Money::fromFloat(50.00)), // 100
@@ -65,7 +65,7 @@ test('pricing engine applies best non-stackable promotion replacing smaller stac
         'is_stackable' => false, 'is_active' => true,
     ]);
 
-    $action = app(CalculateCartTotalsAction::class);
+    $action = resolve(CalculateCartTotalsAction::class);
     // Base = 100
     $request = new CartCalculationRequest([
         new CartItemToCalculate(1, null, 1, Money::fromFloat(100.0)),
@@ -95,7 +95,7 @@ test('pricing engine calculates stackables sum if it beats non-stackable', funct
         'is_stackable' => false, 'is_active' => true,
     ]);
 
-    $action = app(CalculateCartTotalsAction::class);
+    $action = resolve(CalculateCartTotalsAction::class);
     // Base = 100
     $request = new CartCalculationRequest([
         new CartItemToCalculate(1, null, 1, Money::fromFloat(100.0)),
@@ -122,7 +122,7 @@ test('pricing engine applies manual coupon AFTER auto promotions', function () {
         'is_active' => true,
     ]);
 
-    $action = app(CalculateCartTotalsAction::class);
+    $action = resolve(CalculateCartTotalsAction::class);
     // Base = 100. 100 - 20% = 80. Then 80 - 10 = 70.
     $request = new CartCalculationRequest([
         new CartItemToCalculate(1, null, 1, Money::fromFloat(100.0)),
@@ -151,10 +151,10 @@ test('combo sale subtracts underlying variants via listener', function () {
     $var1 = Variant::create(['product_id' => $prod1->id, 'sku' => 'V1', 'qr_code' => 'QR1']);
     $var2 = Variant::create(['product_id' => $prod2->id, 'sku' => 'V2', 'qr_code' => 'QR2']);
 
-    app(RegisterMovementAction::class)->execute(
+    resolve(RegisterMovementAction::class)->execute(
         new MovementData($branch->id, $var1->id, null, $user->id, 'in', 10, Money::fromFloat(0), 'disponible', 'Init')
     );
-    app(RegisterMovementAction::class)->execute(
+    resolve(RegisterMovementAction::class)->execute(
         new MovementData($branch->id, $var2->id, null, $user->id, 'in', 10, Money::fromFloat(0), 'disponible', 'Init')
     );
 
@@ -164,10 +164,10 @@ test('combo sale subtracts underlying variants via listener', function () {
     ComboItem::create(['combo_id' => $combo->id, 'variant_id' => $var2->id, 'quantity' => 1]);
 
     $register = CashRegister::create(['branch_id' => $branch->id, 'name' => 'Caja 1']);
-    $session = app(OpenRegisterAction::class)->execute($register, $user->id, 100);
+    $session = resolve(OpenRegisterAction::class)->execute($register, $user->id, 100);
 
     // Buy 2 Combos
-    app(CreateSaleAction::class)->execute(new SaleData(
+    resolve(CreateSaleAction::class)->execute(new SaleData(
         branch_id: $branch->id,
         cash_register_session_id: $session->id,
         user_id: $user->id,
@@ -182,7 +182,7 @@ test('combo sale subtracts underlying variants via listener', function () {
         ]
     ));
 
-    $getStock = app(GetStockAction::class);
+    $getStock = resolve(GetStockAction::class);
 
     // Var1: started \App\Shared\Domain\ValueObjects\Money::fromFloat(10), bought 2 combos * 2 = 4 -> 6 remaining
     expect((float) $getStock->execute($branch->id, $var1->id, null, 'disponible'))->toBe(6.0);

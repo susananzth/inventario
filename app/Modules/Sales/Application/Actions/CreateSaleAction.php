@@ -74,10 +74,10 @@ final class CreateSaleAction
                 ]);
             }
 
-            SaleCreated::dispatch($sale);
+            event(new SaleCreated($sale));
 
             if ($sale->payment_condition === 'credito') {
-                app(CreateAccountReceivableAction::class)->execute($sale);
+                resolve(CreateAccountReceivableAction::class)->execute($sale);
             }
 
             return $sale;

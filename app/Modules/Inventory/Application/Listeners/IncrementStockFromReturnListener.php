@@ -10,7 +10,7 @@ use App\Modules\Promotions\Domain\Models\Combo;
 use App\Modules\Sales\Domain\Events\SaleReturned;
 use App\Shared\Domain\ValueObjects\Money;
 
-final class IncrementStockFromReturnListener
+final readonly class IncrementStockFromReturnListener
 {
     public function __construct(private RegisterMovementAction $registerMovementAction) {}
 

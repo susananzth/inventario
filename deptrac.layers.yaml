@@ -1,0 +1,37 @@
+# Capas dentro de cada módulo: Domain no conoce a Application ni a Infrastructure,
+# y Application no conoce a Infrastructure.
+deptrac:
+  paths:
+    - ./app/Modules
+
+  layers:
+    - name: Domain
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\[^\\]+\\Domain\\.*
+    - name: Application
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\[^\\]+\\Application\\.*
+    - name: Infrastructure
+      collectors:
+        - type: classLike
+          value: ^App\\Modules\\[^\\]+\\Infrastructure\\.*
+    - name: Shared
+      collectors:
+        - type: classLike
+          value: ^App\\Shared\\.*
+
+  ruleset:
+    Domain:
+      - Shared
+    Application:
+      - Domain
+      - Shared
+    Infrastructure:
+      - Domain
+      - Application
+      - Shared
+
+imports:
+  - deptrac.layers.baseline.yaml

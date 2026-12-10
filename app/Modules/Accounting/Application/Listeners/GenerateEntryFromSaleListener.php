@@ -6,8 +6,9 @@ namespace App\Modules\Accounting\Application\Listeners;
 
 use App\Modules\Accounting\Application\Actions\CreateAccountingEntryAction;
 use App\Modules\Sales\Domain\Events\SaleCreated;
+use App\Modules\Sales\Domain\Models\Sale;
 
-final class GenerateEntryFromSaleListener
+final readonly class GenerateEntryFromSaleListener
 {
     public function __construct(private CreateAccountingEntryAction $createAction) {}
 
@@ -46,7 +47,7 @@ final class GenerateEntryFromSaleListener
 
         $this->createAction->execute(
             branchId: $sale->branch_id,
-            referenceType: 'App\Modules\Sales\Domain\Models\Sale',
+            referenceType: Sale::class,
             referenceId: $sale->id,
             description: 'Venta Ticket #'.$sale->id,
             date: $sale->created_at->toDateString(),

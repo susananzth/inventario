@@ -41,15 +41,15 @@ beforeEach(function () {
 
     $this->register = CashRegister::create(['branch_id' => $this->branch->id, 'name' => 'Caja 1']);
 
-    $stockRegister = app(RegisterMovementAction::class);
+    $stockRegister = resolve(RegisterMovementAction::class);
     $stockRegister->execute(new MovementData($this->branch->id, $this->variant->id, null, $this->user->id, 'in', 50, Money::fromFloat(10), 'disponible', 'Init'));
 
-    $openAction = app(OpenRegisterAction::class);
+    $openAction = resolve(OpenRegisterAction::class);
     $this->session = $openAction->execute($this->register, $this->user->id, 100.00);
 });
 
 test('it generates account receivable on credit sale and handles payments correctly', function () {
-    $createSaleAction = app(CreateSaleAction::class);
+    $createSaleAction = resolve(CreateSaleAction::class);
 
     // Credit Sale
     $sale = $createSaleAction->execute(new SaleData(
@@ -74,7 +74,7 @@ test('it generates account receivable on credit sale and handles payments correc
         ->and($account->total_amount->toFloat())->toBe(100.00)
         ->and($account->status)->toBe('pending');
 
-    $paymentAction = app(RegisterAccountPaymentAction::class);
+    $paymentAction = resolve(RegisterAccountPaymentAction::class);
 
     // Partially pay
     $paymentAction->execute($account, $this->user->id, Money::fromFloat(40.00), 'efectivo');
@@ -93,7 +93,7 @@ test('it generates account receivable on credit sale and handles payments correc
 
 test('it handles returns shifting stock to en_evaluacion and later reclassifying it', function () {
     // 1. Sale
-    $createSaleAction = app(CreateSaleAction::class);
+    $createSaleAction = resolve(CreateSaleAction::class);
     $sale = $createSaleAction->execute(new SaleData(
         branch_id: $this->branch->id,
         cash_register_session_id: $this->session->id,
@@ -107,11 +107,11 @@ test('it handles returns shifting stock to en_evaluacion and later reclassifying
         payments: [new SalePaymentData('efectivo', Money::fromFloat(100))]
     ));
 
-    $getStock = app(GetStockAction::class);
+    $getStock = resolve(GetStockAction::class);
     expect((float) $getStock->execute($this->branch->id, $this->variant->id, null, 'disponible'))->toBe(45.0); // 50 - 5
 
     // 2. Return 2 items to en_evaluacion
-    $returnAction = app(ProcessSaleReturnAction::class);
+    $returnAction = resolve(ProcessSaleReturnAction::class);
     $saleItem = $sale->items->first();
 
     $returnAction->execute(new SaleReturnData(
@@ -128,7 +128,7 @@ test('it handles returns shifting stock to en_evaluacion and later reclassifying
         ->and((float) $getStock->execute($this->branch->id, $this->variant->id, null, 'en_evaluacion'))->toBe(2.0);
 
     // 4. Reclassify Action (Almacen)
-    $reclassifyAction = app(ReclassifyStockAction::class);
+    $reclassifyAction = resolve(ReclassifyStockAction::class);
     $reclassifyAction->execute($this->branch->id, $this->variant->id, 2.0, 'danado', $this->user->id);
 
     // 5. Verify final stock statuses

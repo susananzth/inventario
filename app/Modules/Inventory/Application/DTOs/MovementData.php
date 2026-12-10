@@ -7,25 +7,25 @@ namespace App\Modules\Inventory\Application\DTOs;
 use App\Shared\Domain\ValueObjects\Money;
 use Illuminate\Database\Eloquent\Model;
 
-final class MovementData
+final readonly class MovementData
 {
     /**
      * @param  string  $type  "in" or "out"
      * @param  string  $status  "disponible", "danado", "en_transito"
      */
     public function __construct(
-        public readonly int $branch_id,
-        public readonly int $variant_id,
-        public readonly ?int $batch_id,
-        public readonly int $user_id,
-        public readonly string $type,
-        public readonly float $quantity,
-        public readonly ?Money $cost,
-        public readonly string $status,
-        public readonly string $reason,
-        public readonly ?Model $reference = null,
+        public int $branch_id,
+        public int $variant_id,
+        public ?int $batch_id,
+        public int $user_id,
+        public string $type,
+        public float $quantity,
+        public ?Money $cost,
+        public string $status,
+        public string $reason,
+        public ?Model $reference = null,
         /** Las ventas pueden dejar el stock en negativo si la empresa lo permite; los ajustes manuales nunca. */
-        public readonly bool $allowNegative = false,
+        public bool $allowNegative = false,
     ) {}
 
     public static function fromArray(array $data): self

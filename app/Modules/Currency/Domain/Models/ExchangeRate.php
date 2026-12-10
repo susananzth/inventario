@@ -24,11 +24,13 @@ final class ExchangeRate extends Model
         'effective_date' => 'datetime',
     ];
 
+    /** @return BelongsTo<Currency, $this> */
     public function fromCurrency(): BelongsTo
     {
         return $this->belongsTo(Currency::class, 'from_currency', 'code');
     }
 
+    /** @return BelongsTo<Currency, $this> */
     public function toCurrency(): BelongsTo
     {
         return $this->belongsTo(Currency::class, 'to_currency', 'code');

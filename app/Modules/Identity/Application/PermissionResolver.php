@@ -20,7 +20,7 @@ final class PermissionResolver
     {
         $userId = $user->id;
 
-        if ($userId === null) {
+        if (! $user->exists) {
             return false;
         }
 

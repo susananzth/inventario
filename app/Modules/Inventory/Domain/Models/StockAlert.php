@@ -26,11 +26,13 @@ final class StockAlert extends Model
         'max_stock' => 'decimal:2',
     ];
 
+    /** @return BelongsTo<Branch, $this> */
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class);
     }
 
+    /** @return BelongsTo<Variant, $this> */
     public function variant(): BelongsTo
     {
         return $this->belongsTo(Variant::class);
