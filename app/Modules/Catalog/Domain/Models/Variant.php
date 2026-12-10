@@ -18,10 +18,14 @@ final class Variant extends Model
         'barcode',
         'attributes',
         'qr_code',
+        'cost',
+        'price',
     ];
 
     protected $casts = [
         'attributes' => 'array',
+        'cost' => \App\Shared\Infrastructure\Casts\MoneyCast::class . ':cost_amount,cost_currency',
+        'price' => \App\Shared\Infrastructure\Casts\MoneyCast::class . ':price_amount,price_currency',
     ];
 
     public function product(): BelongsTo

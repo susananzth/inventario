@@ -8,8 +8,9 @@ final class SalePaymentData
 {
     public function __construct(
         public readonly string $payment_method,
-        public readonly float $amount,
+        public readonly \App\Shared\Domain\ValueObjects\Money $amount,
         public readonly ?string $reference_number = null,
+        public readonly float $exchange_rate = 1.0,
     ) {
     }
 }

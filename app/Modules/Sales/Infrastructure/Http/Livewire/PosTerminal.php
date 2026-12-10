@@ -5,12 +5,20 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Infrastructure\Http\Livewire;
 
 use App\Modules\Catalog\Domain\Models\Variant;
+use App\Modules\Promotions\Domain\Models\Combo;
+use App\Modules\Promotions\Domain\Models\Coupon;
+use App\Modules\Sales\Application\Actions\CalculateCartTotalsAction;
 use App\Modules\Sales\Application\Actions\CreateSaleAction;
+use App\Modules\Sales\Application\DTOs\CartCalculationRequest;
+use App\Modules\Sales\Application\DTOs\CartItemToCalculate;
 use App\Modules\Sales\Application\DTOs\SaleData;
 use App\Modules\Sales\Application\DTOs\SaleItemData;
 use App\Modules\Sales\Application\DTOs\SalePaymentData;
 use App\Modules\Sales\Domain\Models\CashRegisterSession;
+use App\Shared\Domain\ValueObjects\Money;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -18,25 +26,31 @@ use Livewire\Component;
 final class PosTerminal extends Component
 {
     public $activeSession = null;
-    
+
     // Cart state
     public array $cart = []; // ['variant_id' => [item details]]
+
     public float $subtotal = 0;
+
     public float $discount = 0;
+
     public float $taxRate = 0.18; // Defaulting to an example tax
+
     public float $taxAmount = 0;
+
     public float $total = 0;
 
     // Payment state
     public array $payments = []; // ['method' => 'efectivo', 'amount' => x]
+
     public bool $showPaymentModal = false;
 
     // Search state
     public string $searchQuery = '';
-    
+
     public function mount(): void
     {
-        if (!auth()->user()?->hasPermissionTo('sales.pos.view')) {
+        if (! auth()->user()?->hasPermissionTo('sales.pos.view')) {
             abort(403);
         }
 
@@ -44,7 +58,7 @@ final class PosTerminal extends Component
             ->where('user_id', auth()->id())
             ->whereNull('closed_at')
             ->first();
-            
+
         $this->addPaymentLine('efectivo');
     }
 
@@ -53,19 +67,19 @@ final class PosTerminal extends Component
         $variants = Variant::with('product')
             ->when(trim($this->searchQuery) !== '', function ($query) {
                 $query->whereHas('product', function ($q) {
-                    $q->where('name', 'like', '%' . $this->searchQuery . '%');
-                })->orWhere('sku', 'like', '%' . $this->searchQuery . '%');
+                    $q->where('name', 'like', '%'.$this->searchQuery.'%');
+                })->orWhere('sku', 'like', '%'.$this->searchQuery.'%');
             })
             ->take(15)->get();
 
-        $combos = \App\Modules\Promotions\Domain\Models\Combo::where('is_active', true)
+        $combos = Combo::where('is_active', true)
             ->when(trim($this->searchQuery) !== '', function ($query) {
-                $query->where('name', 'like', '%' . $this->searchQuery . '%')
-                      ->orWhere('sku', 'like', '%' . $this->searchQuery . '%');
+                $query->where('name', 'like', '%'.$this->searchQuery.'%')
+                    ->orWhere('sku', 'like', '%'.$this->searchQuery.'%');
             })
             ->take(5)->get();
 
-        // Standardize returning structure mentally: 
+        // Standardize returning structure mentally:
         // using object mapping or just returning both and handling in UI.
         return $variants->concat($combos);
     }
@@ -73,7 +87,7 @@ final class PosTerminal extends Component
     public function addToCart(int $id, string $name, float $price, string $type = 'variant'): void
     {
         $key = "{$type}_{$id}";
-        
+
         if (isset($this->cart[$key])) {
             $this->cart[$key]['quantity']++;
             $this->cart[$key]['subtotal'] = $this->cart[$key]['quantity'] * $this->cart[$key]['unit_price'];
@@ -91,20 +105,43 @@ final class PosTerminal extends Component
         $this->calculateTotals();
     }
 
-    public function removeFromCart(string $key): void
+    public function removeFromCart(string|int $key): void
     {
         unset($this->cart[$key]);
         $this->calculateTotals();
     }
 
+    public function incrementQuantity(string|int $key): void
+    {
+        if (isset($this->cart[$key])) {
+            $this->cart[$key]['quantity']++;
+            $this->cart[$key]['subtotal'] = $this->cart[$key]['quantity'] * $this->cart[$key]['unit_price'];
+            $this->calculateTotals();
+        }
+    }
+
+    public function decrementQuantity(string|int $key): void
+    {
+        if (isset($this->cart[$key])) {
+            $this->cart[$key]['quantity']--;
+            if ($this->cart[$key]['quantity'] <= 0) {
+                unset($this->cart[$key]);
+            } else {
+                $this->cart[$key]['subtotal'] = $this->cart[$key]['quantity'] * $this->cart[$key]['unit_price'];
+            }
+            $this->calculateTotals();
+        }
+    }
+
     public ?string $couponCode = null;
+
     public ?string $appliedCoupon = null;
 
     public function applyCoupon(): void
     {
         $this->calculateTotals();
     }
-    
+
     public function removeCoupon(): void
     {
         $this->couponCode = null;
@@ -116,36 +153,36 @@ final class PosTerminal extends Component
     {
         $items = [];
         foreach ($this->cart as $item) {
-            $items[] = new \App\Modules\Sales\Application\DTOs\CartItemToCalculate(
+            $items[] = new CartItemToCalculate(
                 variantId: $item['variant_id'] ?? null,
                 comboId: $item['combo_id'] ?? null,
-                quantity: (float)$item['quantity'],
-                unitPrice: (float)$item['unit_price']
+                quantity: (float) $item['quantity'],
+                unitPrice: Money::fromFloat((float) $item['unit_price'])
             );
         }
 
-        $engine = app(\App\Modules\Sales\Application\Actions\CalculateCartTotalsAction::class);
-        $request = new \App\Modules\Sales\Application\DTOs\CartCalculationRequest($items, $this->couponCode);
-        
+        $engine = app(CalculateCartTotalsAction::class);
+        $request = new CartCalculationRequest($items, $this->couponCode);
+
         try {
             $result = $engine->execute($request, $this->taxRate);
-            
-            $this->subtotal = $result->baseSubtotal;
-            $this->discount = $result->totalDiscount;
-            $this->taxAmount = $result->taxAmount;
-            $this->total = $result->finalTotal;
+
+            $this->subtotal = $result->baseSubtotal->toFloat();
+            $this->discount = $result->totalDiscount->toFloat();
+            $this->taxAmount = $result->taxAmount->toFloat();
+            $this->total = $result->finalTotal->toFloat();
             $this->appliedCoupon = $result->appliedCoupon;
-            
+
             // Sync internal cart item subtotals for visuals
             foreach ($this->cart as $key => &$cItem) {
                 $cItem['subtotal'] = $cItem['quantity'] * $cItem['unit_price'];
             }
-            
+
             // Auto-fill payment line
             if (count($this->payments) === 1) {
                 $this->payments[0]['amount'] = $this->total;
             }
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             $this->couponCode = null; // invalid coupon removed
             $this->addError('coupon', $e->getMessage());
             $this->calculateTotals(); // recalculate without coupon
@@ -156,7 +193,7 @@ final class PosTerminal extends Component
     {
         $this->payments[] = ['method' => $method, 'amount' => 0];
     }
-    
+
     public function removePaymentLine(int $index): void
     {
         unset($this->payments[$index]);
@@ -165,13 +202,15 @@ final class PosTerminal extends Component
 
     public function processSale(CreateSaleAction $action)
     {
-        if (!$this->activeSession) {
+        if (! $this->activeSession) {
             $this->addError('pos', 'Se requiere una sesión de caja abierta.');
+
             return;
         }
 
         if (empty($this->cart)) {
             $this->addError('pos', 'El carrito está vacío.');
+
             return;
         }
 
@@ -179,19 +218,19 @@ final class PosTerminal extends Component
         foreach ($this->cart as $key => $item) {
             $items[] = new SaleItemData(
                 variant_id: $item['variant_id'],
-                quantity: (float)$item['quantity'],
-                unit_price: (float)$item['unit_price'],
-                subtotal: (float)$item['subtotal'],
+                quantity: (float) $item['quantity'],
+                unit_price: Money::fromFloat((float) $item['unit_price']),
+                subtotal: Money::fromFloat((float) $item['subtotal']),
                 combo_id: $item['combo_id']
             );
         }
 
         $paymentData = [];
         foreach ($this->payments as $payment) {
-            if ((float)$payment['amount'] > 0) {
+            if ((float) $payment['amount'] > 0) {
                 $paymentData[] = new SalePaymentData(
                     payment_method: $payment['method'],
-                    amount: (float)$payment['amount']
+                    amount: Money::fromFloat((float) $payment['amount'])
                 );
             }
         }
@@ -202,10 +241,10 @@ final class PosTerminal extends Component
                 cash_register_session_id: $this->activeSession->id,
                 user_id: auth()->id(),
                 customer_id: null, // could come from UI
-                subtotal: $this->subtotal,
-                discount: $this->discount,
-                tax_amount: $this->taxAmount,
-                total: $this->total,
+                subtotal: Money::fromFloat((float) $this->subtotal),
+                discount: Money::fromFloat((float) $this->discount),
+                tax_amount: Money::fromFloat((float) $this->taxAmount),
+                total: Money::fromFloat((float) $this->total),
                 payment_condition: 'contado',
                 items: $items,
                 payments: $paymentData
@@ -213,9 +252,9 @@ final class PosTerminal extends Component
 
             if ($this->appliedCoupon) {
                 // Register coupon usage
-                $coupon = \App\Modules\Promotions\Domain\Models\Coupon::where('code', $this->appliedCoupon)->first();
+                $coupon = Coupon::where('code', $this->appliedCoupon)->first();
                 if ($coupon) {
-                    \Illuminate\Support\Facades\DB::table('coupon_usages')->insert([
+                    DB::table('coupon_usages')->insert([
                         'coupon_id' => $coupon->id,
                         'sale_id' => $sale->id,
                         'user_id' => auth()->id(),
@@ -235,7 +274,7 @@ final class PosTerminal extends Component
 
             session()->flash('success', 'Venta Registrada Exitosamente.');
         } catch (\Exception $e) {
-             session()->flash('error', $e->getMessage());
+            session()->flash('error', $e->getMessage());
         }
     }
 

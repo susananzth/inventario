@@ -7,38 +7,28 @@ namespace App\Modules\Promotions\Infrastructure\Http\Livewire;
 use App\Modules\Catalog\Domain\Models\Variant;
 use App\Modules\Promotions\Domain\Models\Combo;
 use App\Modules\Promotions\Domain\Models\ComboItem;
-use App\Shared\Infrastructure\Support\HasDatatable;
+use App\Shared\Domain\ValueObjects\Money;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('components.layouts.app')]
-final class CombosManage extends Component
+final class CombosForm extends Component
 {
-    use HasDatatable;
-
-    public bool $showModal = false;
     public ?int $editingId = null;
     public string $name = '';
     public string $sku = '';
     public string $price = '';
     public bool $isActive = true;
-    public array $comboItems = []; // [['variant_id' => null, 'quantity' => 1]]
+    public array $comboItems = [];
 
-    public function mount(): void
+    public function mount(?int $id = null): void
     {
-        $this->sortColumn = 'name';
-    }
-
-    public function openModal(?int $id = null): void
-    {
-        $this->reset(['name', 'sku', 'price', 'isActive', 'comboItems']);
-        $this->editingId = $id;
-
         if ($id) {
+            $this->editingId = $id;
             $combo = Combo::with('items')->findOrFail($id);
             $this->name = $combo->name;
             $this->sku = $combo->sku;
-            $this->price = (string) $combo->price;
+            $this->price = (string) $combo->price->toFloat();
             $this->isActive = $combo->is_active;
             foreach ($combo->items as $item) {
                 $this->comboItems[] = ['variant_id' => $item->variant_id, 'quantity' => (float) $item->quantity];
@@ -48,16 +38,14 @@ final class CombosManage extends Component
         if(empty($this->comboItems)){
            $this->addEmptyItem();
         }
-
-        $this->showModal = true;
     }
-    
+
     public function addEmptyItem()
     {
         $this->comboItems[] = ['variant_id' => '', 'quantity' => 1];
     }
 
-    public function save(): void
+    public function save()
     {
         $this->validate([
             'name' => 'required|string|max:255',
@@ -71,12 +59,11 @@ final class CombosManage extends Component
             [
                 'name' => $this->name,
                 'sku' => $this->sku,
-                'price' => $this->price,
+                'price' => Money::fromFloat((float)$this->price, config('app.currency', 'PEN')),
                 'is_active' => $this->isActive,
             ]
         );
 
-        // Simple Sync MVP
         ComboItem::where('combo_id', $combo->id)->delete();
         foreach($this->comboItems as $item) {
             if (!empty($item['variant_id']) && (float)$item['quantity'] > 0) {
@@ -89,17 +76,12 @@ final class CombosManage extends Component
         }
 
         session()->flash('success', 'Combo guardado exitosamente.');
-        $this->showModal = false;
+        return redirect()->route('promotions.combos');
     }
 
     public function render()
     {
-        $combos = Combo::when($this->search, fn($q) => $q->where('name', 'like', "%{$this->search}%"))
-            ->orderBy($this->sortColumn, $this->sortDirection)
-            ->paginate($this->perPage);
-
-        return view('livewire.promotions.combos-manage', [
-            'combos' => $combos,
+        return view('livewire.promotions.combos-form', [
             'variants' => Variant::with('product')->get(),
         ]);
     }

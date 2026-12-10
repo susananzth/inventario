@@ -46,7 +46,7 @@ final class ReclassifyStockAction
                 user_id: $userId,
                 type: 'out',
                 quantity: $quantity,
-                cost: 0.0,
+                cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0.0),
                 status: 'en_evaluacion',
                 reason: 'Salida por Reclasificación (Fin de evaluación)',
                 reference: null
@@ -60,7 +60,7 @@ final class ReclassifyStockAction
                 user_id: $userId,
                 type: 'in',
                 quantity: $quantity,
-                cost: 0.0,
+                cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0.0),
                 status: $newCondition,
                 reason: 'Entrada por Reclasificación',
                 reference: null

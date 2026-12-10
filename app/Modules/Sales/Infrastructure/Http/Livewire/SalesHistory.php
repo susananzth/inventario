@@ -79,6 +79,16 @@ final class SalesHistory extends Component
         }
     }
 
+    public function retryFiscalEmission(int $saleId): void
+    {
+        $sale = Sale::findOrFail($saleId);
+        if ($sale->fiscal_status === "error_emision") {
+            $sale->update(["fiscal_status" => "pendiente_emision"]);
+            \App\Modules\Fiscal\Application\Jobs\EmitFiscalDocumentJob::dispatch($sale->id);
+            session()->flash("success", "Reintento de emisión fiscal encolado exitosamente.");
+        }
+    }
+
     public function render()
     {
         $sales = Sale::with(['user', 'session.cashRegister', 'payments'])

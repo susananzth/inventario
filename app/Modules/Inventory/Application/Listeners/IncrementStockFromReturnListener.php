@@ -35,7 +35,7 @@ final class IncrementStockFromReturnListener
                             user_id: $saleReturn->user_id,
                             type: 'in',
                             quantity: (float) ($returnItem->quantity * $comboItem->quantity),
-                            cost: 0.0,
+                            cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0.0),
                             status: $returnItem->inventory_condition,
                             reason: "Devolución Combo (Venta N° {$saleReturn->sale_id})",
                             reference: $returnItem
@@ -51,7 +51,7 @@ final class IncrementStockFromReturnListener
                     user_id: $saleReturn->user_id,
                     type: 'in',
                     quantity: (float) $returnItem->quantity,
-                    cost: 0.0,
+                    cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0.0),
                     status: $returnItem->inventory_condition,
                     reason: "Devolución en Venta N° {$saleReturn->sale_id} - Motivo: {$saleReturn->reason}",
                     reference: $returnItem

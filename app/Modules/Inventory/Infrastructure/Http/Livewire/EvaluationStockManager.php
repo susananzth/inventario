@@ -14,7 +14,8 @@ use Livewire\Component;
 #[Layout('components.layouts.app')]
 final class EvaluationStockManager extends Component
 {
-    public $evaluations = [];
+    use \App\Shared\Infrastructure\Support\HasDatatable;
+
     public bool $showModal = false;
     
     // Process form
@@ -25,30 +26,13 @@ final class EvaluationStockManager extends Component
     public string $quantity = '';
     public string $newCondition = 'disponible';
     
-    public function mount(GetStockAction $getStock): void
+    public function mount(): void
     {
         if (!auth()->user()?->hasPermissionTo('inventory.movements.create')) {
             abort(403);
         }
-        $this->loadEvaluations($getStock);
-    }
-
-    public function loadEvaluations(GetStockAction $getStock): void
-    {
-        $this->evaluations = [];
-        $branches = Branch::all();
-        $variants = Variant::with('product')->get();
-
-        // In a real app we'd group by movement sum query. For MVP, we iterate branches & variants if small,
-        // or query sums directly.
-        $results = \App\Modules\Inventory\Domain\Models\InventoryMovement::where('status', 'en_evaluacion')
-            ->selectRaw('branch_id, variant_id, sum(case when type="in" then quantity else -quantity end) as qty')
-            ->groupBy('branch_id', 'variant_id')
-            ->having('qty', '>', 0)
-            ->with(['branch', 'variant.product'])
-            ->get();
-
-        $this->evaluations = $results;
+        $this->sortColumn = 'qty';
+        $this->sortDirection = 'desc';
     }
 
     public function openProcessModal(int $branchId, int $variantId, float $qty, string $variantName): void
@@ -61,7 +45,7 @@ final class EvaluationStockManager extends Component
         $this->showModal = true;
     }
 
-    public function process(ReclassifyStockAction $action, GetStockAction $getStock): void
+    public function process(ReclassifyStockAction $action): void
     {
         $this->validate([
             'quantity' => "required|numeric|min:0.0001|max:{$this->maxQuantity}",
@@ -79,7 +63,6 @@ final class EvaluationStockManager extends Component
 
             session()->flash('success', 'Stock reclasificado correctamente.');
             $this->showModal = false;
-            $this->loadEvaluations($getStock);
         } catch (\Exception $e) {
             $this->addError('process', $e->getMessage());
         }
@@ -87,6 +70,14 @@ final class EvaluationStockManager extends Component
 
     public function render()
     {
-        return view('livewire.inventory.evaluation-stock-manager');
+        $evaluations = \App\Modules\Inventory\Domain\Models\InventoryMovement::where('status', 'en_evaluacion')
+            ->selectRaw('branch_id, variant_id, sum(case when type="in" then quantity else -quantity end) as qty')
+            ->groupBy('branch_id', 'variant_id')
+            ->having('qty', '>', 0)
+            ->with(['branch', 'variant.product'])
+            ->orderBy($this->sortColumn, $this->sortDirection)
+            ->paginate($this->perPage);
+
+        return view('livewire.inventory.evaluation-stock-manager', compact('evaluations'));
     }
 }

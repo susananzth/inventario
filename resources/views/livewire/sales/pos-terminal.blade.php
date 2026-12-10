@@ -6,7 +6,7 @@
             </svg>
             <h2 class="text-2xl font-bold text-text">No hay caja aperturada</h2>
             <p class="text-text-muted mt-2 mb-6">Para emitir comprobantes y operar el POS debes abrir el turno de caja primero.</p>
-            <a href="{{ route('sales.registers') }}" class="bg-brand text-white px-8 py-3 rounded-lg font-bold text-lg hover:bg-brand-hover">Ir a Gestión de Cajas</a>
+            <x-ui.button href="{{ route('sales.registers') }}" class="px-8 py-3 font-bold text-lg">Ir a Gestión de Cajas</x-ui.button>
         </div>
     @else
         <!-- Header POS -->
@@ -17,7 +17,7 @@
             </div>
             
             <div class="w-1/3">
-                <input type="text" wire:model.live.debounce.300ms="searchQuery" placeholder="Buscar producto o código de barras..." class="w-full text-lg rounded-xl border-border bg-surface shadow-sm focus:border-brand px-4 py-3 border">
+                <x-ui.form.input wire:model.live.debounce.300ms="searchQuery" placeholder="Buscar producto o código de barras..." class="w-full text-lg rounded-xl !py-3" />
             </div>
 
             <div class="flex items-center gap-4">
@@ -51,7 +51,7 @@
                             $name = $isCombo ? $item->name : $item->product->name;
                             $sku = $item->sku;
                             // MVP: Hardcode unit price to 10.00 for variants if no price table yet, Combos have their own price
-                            $price = $isCombo ? (float) $item->price : 10.00;
+                            $price = $isCombo ? (float) $item->price->toFloat() : ($item->price ? $item->price->toFloat() : 10.00);
                             $type = $isCombo ? 'combo' : 'variant';
                         @endphp
                         <button wire:click="addToCart({{ $id }}, '{{ addslashes($name) }}', {{ $price }}, '{{ $type }}')" class="bg-surface-elevated hover:bg-surface-muted transition-colors border {{ $isCombo ? 'border-brand' : 'border-border' }} rounded-xl p-4 text-left shadow-sm flex flex-col gap-2 focus:ring-4 focus:ring-brand focus:outline-none relative overflow-hidden">
@@ -79,7 +79,7 @@
                             </div>
                             <div class="text-right flex flex-col justify-between items-end gap-2">
                                 <span class="font-black text-text text-lg">${{ number_format($item['subtotal'], 2) }}</span>
-                                <button wire:click="removeFromCart({{ $vId }})" class="text-danger hover:text-danger/80">
+                                <button wire:click="removeFromCart('{{ $vId }}')" class="text-danger hover:text-danger/80">
                                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                 </button>
                             </div>
@@ -96,14 +96,14 @@
                 <div class="px-4 py-3 bg-surface border-y border-border">
                     <label class="block text-xs font-bold text-text mb-1 uppercase tracking-wider">Cupón de Descuento</label>
                     <div class="flex gap-2">
-                        <input type="text" wire:model.defer="couponCode" placeholder="Código" class="flex-1 rounded-lg border-border shadow-sm focus:border-brand px-3 py-2 text-sm border uppercase">
-                        <button wire:click="applyCoupon" class="bg-gray-800 text-white rounded-lg px-4 py-2 text-sm font-bold hover:bg-gray-700">Aplicar</button>
+                        <x-ui.form.input wire:model.defer="couponCode" placeholder="Código" class="flex-1 uppercase" />
+                        <x-ui.button variant="primary" wire:click="applyCoupon" class="!bg-gray-800 !hover:bg-gray-700">Aplicar</x-ui.button>
                     </div>
                     @error('coupon') <span class="text-danger text-xs mt-1 block">{{ $message }}</span> @enderror
                     @if($appliedCoupon)
                         <div class="mt-2 flex items-center justify-between bg-success-soft text-success text-xs px-3 py-1.5 rounded-lg border border-success/30 font-bold">
                             <span>Cupón Aplicado: {{ $appliedCoupon }}</span>
-                            <button wire:click="removeCoupon" class="text-danger hover:text-danger/80">Quitar</button>
+                            <x-ui.button variant="ghost" wire:click="removeCoupon" class="text-danger hover:text-danger/80">Quitar</x-ui.button>
                         </div>
                     @endif
                 </div>
@@ -129,27 +129,22 @@
                         <span class="text-4xl font-black text-brand">${{ number_format($total, 2) }}</span>
                     </div>
 
-                    <button 
-                        @click="$wire.set('showPaymentModal', true)"
-                        @disabled(empty($cart))
-                        class="mt-6 text-white text-xl font-black rounded-xl py-5 transition-transform active:scale-95 flex items-center justify-center gap-2 {{ empty($cart) ? 'bg-border cursor-not-allowed opacity-50' : 'bg-success hover:bg-success/90 shadow-lg shadow-success/30' }}">
+                    <x-ui.button 
+                        variant="primary"
+                        wire:click="$set('showPaymentModal', true)"
+                        :disabled="empty($cart)"
+                        class="mt-6 text-xl font-black rounded-xl !py-5 transition-transform active:scale-95 flex items-center justify-center gap-2 {{ empty($cart) ? '!bg-border cursor-not-allowed opacity-50' : '!bg-success hover:!bg-success/90 shadow-lg shadow-success/30' }}">
                         <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
                         COBRAR TICKET
-                    </button>
+                    </x-ui.button>
                 </div>
             </aside>
         </main>
 
         <!-- Payment Modal -->
-        @if($showPaymentModal)
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-            <div class="bg-surface-elevated rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col">
-                <div class="bg-brand text-white px-6 py-4 flex justify-between items-center">
-                    <h2 class="text-xl font-bold">Procesar Pagos</h2>
-                    <button @click="$wire.set('showPaymentModal', false)" class="text-white/80 hover:text-white"><svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
-                </div>
-
-                <div class="p-6 space-y-6">
+        <x-ui.dialog wire:model="showPaymentModal" title="Procesar Pagos" maxWidth="2xl">
+            @if($showPaymentModal)
+                <div class="space-y-6">
                     <div class="text-center rounded-xl bg-surface-muted py-4 border border-border">
                         <span class="text-sm font-medium text-text-muted">Total a Pagar</span>
                         <div class="text-4xl font-black text-brand">${{ number_format($total, 2) }}</div>
@@ -158,17 +153,15 @@
                     <div class="space-y-4 max-h-64 overflow-y-auto pr-2">
                         @foreach($payments as $index => $payment)
                             <div class="flex gap-4 items-end" wire:key="payment-{{ $index }}">
-                                <div class="flex-1">
-                                    <label class="block text-xs font-bold text-text mb-1 uppercase tracking-wide">Método</label>
-                                    <select wire:model="payments.{{ $index }}.method" class="block w-full text-lg rounded-xl border-border bg-surface shadow-sm focus:border-brand px-4 py-3 border">
+                                <div class="flex-1 mb-[5px]">
+                                    <x-ui.form.select wire:model="payments.{{ $index }}.method" label="Método">
                                         <option value="efectivo">Efectivo 💵</option>
                                         <option value="tarjeta">Tarjeta 💳</option>
                                         <option value="transferencia">Transferencia 📲</option>
-                                    </select>
+                                    </x-ui.form.select>
                                 </div>
-                                <div class="flex-1">
-                                    <label class="block text-xs font-bold text-text mb-1 uppercase tracking-wide">Monto</label>
-                                    <input type="number" step="0.01" wire:model.live="payments.{{ $index }}.amount" class="block w-full text-lg font-mono rounded-xl border-border bg-surface shadow-sm focus:border-brand px-4 py-3 border">
+                                <div class="flex-1 mb-[5px]">
+                                    <x-ui.form.input type="number" step="0.01" wire:model.live="payments.{{ $index }}.amount" label="Monto" />
                                 </div>
                                 <button type="button" wire:click="removePaymentLine({{ $index }})" class="mb-2 p-3 rounded-lg text-danger hover:bg-danger-soft transition-colors">
                                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
@@ -184,7 +177,7 @@
                     
                     @php
                        $paidSum = collect($payments)->sum('amount');
-                       $difference = round($paidSum,2) - round($total,2);
+                       $difference = round($paidSum, 2) - round($total, 2);
                        $isSufficient = $difference >= 0;
                     @endphp
 
@@ -197,16 +190,16 @@
                                 ${{ number_format(abs($difference), 2) }}
                             </span>
                         </div>
-                        <button 
+                        <x-ui.button 
+                            variant="primary"
                             wire:click="processSale"
-                            @disabled(!$isSufficient)
-                            class="px-8 py-4 text-white text-xl font-black rounded-xl transition-all {{ $isSufficient ? 'bg-brand hover:bg-brand-hover active:scale-95 shadow-lg' : 'bg-border cursor-not-allowed' }}">
+                            :disabled="!$isSufficient"
+                            class="!px-8 !py-4 text-xl font-black rounded-xl transition-all {{ $isSufficient ? '!bg-brand hover:!bg-brand-hover active:scale-95 shadow-lg' : '!bg-border cursor-not-allowed' }}">
                             CONFIRMAR VENTA
-                        </button>
+                        </x-ui.button>
                     </div>
                 </div>
-            </div>
-        </div>
-        @endif
+            @endif
+        </x-ui.dialog>
     @endif
 </div>

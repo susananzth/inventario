@@ -25,14 +25,18 @@ final class Sale extends Model
         'tax_amount',
         'total',
         'payment_condition',
+        'fiscal_document_type',
+        'fiscal_document_number',
+        'fiscal_status',
+        'fiscal_errors',
         'status',
     ];
 
     protected $casts = [
-        'subtotal' => 'decimal:2',
-        'discount' => 'decimal:2',
-        'tax_amount' => 'decimal:2',
-        'total' => 'decimal:2',
+        'subtotal' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':subtotal_amount,subtotal_currency',
+        'discount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':discount_amount,discount_currency',
+        'tax_amount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':tax_amount_value,tax_amount_currency',
+        'total' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':total_amount,total_currency',
     ];
 
     public function branch(): BelongsTo

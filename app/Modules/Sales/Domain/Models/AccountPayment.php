@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Sales\Domain\Models;
 
 use App\Modules\Identity\Domain\Models\User;
+use App\Shared\Infrastructure\Casts\MoneyCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,14 +17,18 @@ final class AccountPayment extends Model
     protected $fillable = [
         'accounts_receivable_id',
         'user_id',
-        'amount',
+        'amount_paid',
+        'amount_paid_value',
+        'amount_paid_currency',
+        'exchange_rate',
         'payment_method',
         'reference_number',
         'paid_at',
     ];
 
     protected $casts = [
-        'amount' => 'decimal:2',
+        'amount_paid' => MoneyCast::class.':amount_paid_value,amount_paid_currency',
+        'exchange_rate' => 'decimal:6',
         'paid_at' => 'datetime',
     ];
 

@@ -31,7 +31,7 @@ final class DecrementStockFromSaleListener
                             user_id: $sale->user_id,
                             type: 'out',
                             quantity: (float) ($item->quantity * $comboItem->quantity),
-                            cost: 0.0,
+                            cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0.0),
                             status: 'disponible',
                             reason: "Venta Combo N° {$sale->id}",
                             reference: $item
@@ -46,7 +46,7 @@ final class DecrementStockFromSaleListener
                     user_id: $sale->user_id,
                     type: 'out',
                     quantity: (float) $item->quantity, 
-                    cost: 0.0, 
+                    cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0.0), 
                     status: 'disponible',
                     reason: "Venta N° {$sale->id}",
                     reference: $item

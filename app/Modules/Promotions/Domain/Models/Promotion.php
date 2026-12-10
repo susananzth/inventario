@@ -14,7 +14,9 @@ final class Promotion extends Model
     protected $fillable = [
         'name',
         'discount_type', // 'fixed', 'percent'
-        'discount_value',
+        'discount_amount',
+        'discount_currency',
+        'discount_percentage',
         'start_date',
         'end_date',
         'is_stackable',
@@ -23,7 +25,8 @@ final class Promotion extends Model
     ];
 
     protected $casts = [
-        'discount_value' => 'decimal:2',
+        'discount_amount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':discount_amount,discount_currency',
+        'discount_percentage' => 'decimal:2',
         'start_date' => 'datetime',
         'end_date' => 'datetime',
         'is_stackable' => 'boolean',

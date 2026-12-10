@@ -15,43 +15,31 @@
         <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
             
             <div class="sm:col-span-2">
-                <label for="name" class="block text-sm font-medium text-text">Razón Social</label>
-                <input type="text" id="name" wire:model="name" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand focus:ring-brand sm:text-sm px-3 py-2 border">
-                @error('name') <span class="text-danger text-xs mt-1">{{ $message }}</span> @enderror
+                <x-ui.form.input wire:model="name" label="Razón Social" />
             </div>
 
-            <div>
-                <label for="fiscal_number" class="block text-sm font-medium text-text">Documento Fiscal (RUC, NIT, EIN)</label>
-                <input type="text" id="fiscal_number" wire:model="fiscal_number" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand focus:ring-brand sm:text-sm px-3 py-2 border">
-                @error('fiscal_number') <span class="text-danger text-xs mt-1">{{ $message }}</span> @enderror
-            </div>
+            <x-ui.form.input wire:model="fiscal_number" label="Documento Fiscal (RUC, NIT, EIN)" />
 
-            <div>
-                <label for="base_currency" class="block text-sm font-medium text-text">Moneda Base (Código ISO)</label>
-                <select id="base_currency" wire:model="base_currency" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand focus:ring-brand sm:text-sm px-3 py-2 border">
-                    <option value="USD">Dólares Americanos (USD)</option>
-                    <option value="MXN">Pesos Mexicanos (MXN)</option>
-                    <option value="PEN">Soles Peruanos (PEN)</option>
-                    <option value="COP">Pesos Colombianos (COP)</option>
-                    <option value="ARS">Pesos Argentinos (ARS)</option>
-                    <option value="CLP">Pesos Chilenos (CLP)</option>
-                    <option value="EUR">Euros (EUR)</option>
-                </select>
-                @error('base_currency') <span class="text-danger text-xs mt-1">{{ $message }}</span> @enderror
-            </div>
+            <x-ui.form.select wire:model="base_currency" label="Moneda Base (Código ISO)">
+                <option value="USD">Dólares Americanos (USD)</option>
+                <option value="MXN">Pesos Mexicanos (MXN)</option>
+                <option value="PEN">Soles Peruanos (PEN)</option>
+                <option value="COP">Pesos Colombianos (COP)</option>
+                <option value="ARS">Pesos Argentinos (ARS)</option>
+                <option value="CLP">Pesos Chilenos (CLP)</option>
+                <option value="EUR">Euros (EUR)</option>
+            </x-ui.form.select>
 
             <div class="sm:col-span-2">
-                <label for="fiscal_regime" class="block text-sm font-medium text-text">Régimen Fiscal / Condición de Impuestos</label>
-                <input type="text" id="fiscal_regime" wire:model="fiscal_regime" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand focus:ring-brand sm:text-sm px-3 py-2 border">
-                @error('fiscal_regime') <span class="text-danger text-xs mt-1">{{ $message }}</span> @enderror
+                <x-ui.form.input wire:model="fiscal_regime" label="Régimen Fiscal / Condición de Impuestos" />
             </div>
 
         </div>
 
         <div class="mt-8 flex justify-end">
-            <button type="submit" class="inline-flex justify-center rounded-md border border-transparent bg-brand py-2 px-4 text-sm font-medium text-white shadow-sm hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2">
+            <x-ui.button type="submit" variant="primary">
                 Guardar Configuración
-            </button>
+            </x-ui.button>
         </div>
     </x-ui.form>
 </div>

@@ -14,16 +14,20 @@ final class Coupon extends Model
     protected $fillable = [
         'code',
         'discount_type',
-        'discount_value',
+        'discount_amount',
+        'discount_currency',
+        'discount_percentage',
         'max_uses',
         'expires_at',
         'min_cart_amount',
+        'min_cart_amount_currency',
         'is_active',
     ];
 
     protected $casts = [
-        'discount_value' => 'decimal:2',
-        'min_cart_amount' => 'decimal:2',
+        'discount_amount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':discount_amount,discount_currency',
+        'discount_percentage' => 'decimal:2',
+        'min_cart_amount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':min_cart_amount_value,min_cart_amount_currency',
         'expires_at' => 'datetime',
         'is_active' => 'boolean',
     ];

@@ -43,13 +43,11 @@
             @error('selectedBranchIds') <span class="block text-danger text-xs mt-2">{{ $message }}</span> @enderror
         </fieldset>
 
-        <div class="mt-8 flex items-center justify-between">
-            <a href="javascript:history.back()" class="text-sm font-medium text-text-muted hover:text-text transition-colors">
-                Cancelar
-            </a>
-            <button type="submit" class="inline-flex justify-center rounded-md border border-transparent bg-brand py-2 px-6 text-sm font-medium text-white shadow-sm hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2">
-                Guardar Accesos
-            </button>
+        <div class="mt-8 flex justify-between items-center">
+            <a href="javascript:history.back()" class="text-sm font-medium text-text-muted hover:text-text transition-colors">Cancelar</a>
+            <x-ui.button type="submit" variant="primary">
+                Guardar Asignaciones
+            </x-ui.button>
         </div>
     </x-ui.form>
 </div>

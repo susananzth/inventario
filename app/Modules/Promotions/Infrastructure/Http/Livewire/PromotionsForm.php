@@ -5,16 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Promotions\Infrastructure\Http\Livewire;
 
 use App\Modules\Promotions\Domain\Models\Promotion;
-use App\Shared\Infrastructure\Support\HasDatatable;
+use App\Shared\Domain\ValueObjects\Money;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('components.layouts.app')]
-final class PromotionsManage extends Component
+final class PromotionsForm extends Component
 {
-    use HasDatatable;
-
-    public bool $showModal = false;
     public ?int $editingId = null;
 
     public string $name = '';
@@ -24,39 +21,31 @@ final class PromotionsManage extends Component
     public string $endDate = '';
     public bool $isStackable = false;
     public bool $isActive = true;
-
-    // MVP Simple condition (global min cart amount)
     public string $minCartAmount = '0'; 
 
-    public function mount(): void
+    public function mount(?int $id = null): void
     {
-        $this->sortColumn = 'name';
-    }
-
-    public function openModal(?int $id = null): void
-    {
-        $this->reset(['name', 'discountType', 'discountValue', 'startDate', 'endDate', 'isStackable', 'isActive', 'minCartAmount']);
-        $this->editingId = $id;
-
         if ($id) {
+            $this->editingId = $id;
             $promo = Promotion::findOrFail($id);
             $this->name = $promo->name;
             $this->discountType = $promo->discount_type;
-            $this->discountValue = (string) $promo->discount_value;
+            $this->discountValue = $promo->discount_type === 'percent' 
+                ? (string) $promo->discount_percentage 
+                : (string) $promo->discount_amount->toFloat();
             $this->startDate = $promo->start_date->format('Y-m-d\TH:i');
             $this->endDate = $promo->end_date->format('Y-m-d\TH:i');
             $this->isStackable = $promo->is_stackable;
             $this->isActive = $promo->is_active;
+            
             $this->minCartAmount = (string) ($promo->conditions['min_cart'] ?? 0);
         } else {
             $this->startDate = now()->format('Y-m-d\TH:i');
             $this->endDate = now()->addDays(7)->format('Y-m-d\TH:i');
         }
-
-        $this->showModal = true;
     }
 
-    public function save(): void
+    public function save()
     {
         $this->validate([
             'name' => 'required|string|max:255',
@@ -67,30 +56,34 @@ final class PromotionsManage extends Component
             'minCartAmount' => 'nullable|numeric|min:0',
         ]);
 
-        Promotion::updateOrCreate(
-            ['id' => $this->editingId],
-            [
-                'name' => $this->name,
-                'discount_type' => $this->discountType,
-                'discount_value' => $this->discountValue,
-                'start_date' => $this->startDate,
-                'end_date' => $this->endDate,
-                'is_stackable' => $this->isStackable,
-                'is_active' => $this->isActive,
-                'conditions' => ['min_cart' => (float)$this->minCartAmount],
-            ]
-        );
+        $currency = config('app.currency', 'PEN');
+
+        $data = [
+            'name' => $this->name,
+            'discount_type' => $this->discountType,
+            'start_date' => $this->startDate,
+            'end_date' => $this->endDate,
+            'is_stackable' => $this->isStackable,
+            'is_active' => $this->isActive,
+            'conditions' => ['min_cart' => (float)$this->minCartAmount],
+        ];
+
+        if ($this->discountType === 'percent') {
+            $data['discount_percentage'] = (float)$this->discountValue;
+            $data['discount_amount'] = Money::fromFloat(0, $currency);
+        } else {
+            $data['discount_percentage'] = null;
+            $data['discount_amount'] = Money::fromFloat((float)$this->discountValue, $currency);
+        }
+
+        Promotion::updateOrCreate(['id' => $this->editingId], $data);
 
         session()->flash('success', 'Promoción guardada exitosamente.');
-        $this->showModal = false;
+        return redirect()->route('promotions.auto');
     }
 
     public function render()
     {
-        $promotions = Promotion::when($this->search, fn($q) => $q->where('name', 'like', "%{$this->search}%"))
-            ->orderBy($this->sortColumn, $this->sortDirection)
-            ->paginate($this->perPage);
-
-        return view('livewire.promotions.promotions-manage', compact('promotions'));
+        return view('livewire.promotions.promotions-form');
     }
 }

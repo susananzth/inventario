@@ -5,24 +5,15 @@
 
     <x-ui.form submit="save" class="bg-surface-elevated rounded-xl shadow-sm border border-border p-6">
         <div class="space-y-6">
-            <div>
-                <label for="name" class="block text-sm font-medium text-text">Nombre</label>
-                <input type="text" id="name" wire:model="name" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand focus:ring-brand sm:text-sm px-3 py-2 border">
-                @error('name') <span class="text-danger text-xs mt-1">{{ $message }}</span> @enderror
-            </div>
-
-            <div>
-                <label for="short_name" class="block text-sm font-medium text-text">Abreviatura</label>
-                <input type="text" id="short_name" wire:model="short_name" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand focus:ring-brand sm:text-sm px-3 py-2 border">
-                @error('short_name') <span class="text-danger text-xs mt-1">{{ $message }}</span> @enderror
-            </div>
+            <x-ui.form.input wire:model="name" label="Nombre" />
+            <x-ui.form.input wire:model="short_name" label="Abreviatura" />
         </div>
 
         <div class="mt-8 flex items-center justify-between">
-            <a href="{{ route('catalog.units') }}" class="text-sm font-medium text-text-muted hover:text-text">Cancelar</a>
-            <button type="submit" class="inline-flex justify-center rounded-md border border-transparent bg-brand py-2 px-6 text-sm font-medium text-white hover:bg-brand-hover focus:ring-2 focus:ring-brand">
+            <x-ui.button href="{{ route('catalog.units') }}" variant="secondary">Cancelar</x-ui.button>
+            <x-ui.button type="submit" variant="primary">
                 {{ $isEdit ? 'Actualizar' : 'Crear' }}
-            </button>
+            </x-ui.button>
         </div>
     </x-ui.form>
 </div>

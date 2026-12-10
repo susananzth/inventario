@@ -34,21 +34,15 @@
                     <span class="text-3xl font-bold text-text">${{ number_format($activeSession->opening_amount, 2) }}</span>
                 </div>
 
-                <form wire:submit="closeRegister" class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-text">Dinero Físico en Caja (Arqueo Final) <span class="text-danger">*</span></label>
-                        <input type="number" step="0.01" wire:model="actual_close_amount" class="mt-1 block w-full text-lg rounded-md border-border bg-surface shadow-sm focus:border-brand px-4 py-3 border" placeholder="0.00">
-                        @error('actual_close_amount') <span class="text-danger text-xs mt-1">{{ $message }}</span> @enderror
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-text">Observaciones de Cierre</label>
-                        <textarea wire:model="close_notes" rows="2" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand sm:text-sm px-3 py-2 border" placeholder="Justificación de sobrantes/faltantes si aplica..."></textarea>
-                    </div>
+                <form wire:submit="closeRegister" class="space-y-6">
+                    <x-ui.form.input wire:model="actual_close_amount" type="number" step="0.01" label="Dinero Físico en Caja (Arqueo Final) *" placeholder="0.00" class="text-lg font-mono" />
+                    
+                    <x-ui.form.textarea wire:model="close_notes" rows="2" label="Observaciones de Cierre" placeholder="Justificación de sobrantes/faltantes si aplica..."></x-ui.form.textarea>
 
                     <div class="pt-4 flex justify-end">
-                        <button type="submit" class="bg-gray-800 dark:bg-gray-200 text-white dark:text-gray-900 px-6 py-3 rounded-lg font-bold text-base hover:opacity-90 transition-opacity">
+                        <x-ui.button type="submit" variant="secondary" class="bg-gray-800 dark:bg-gray-200 text-white dark:text-gray-900 px-6 py-3 font-bold text-base border-transparent hover:opacity-90 transition-opacity">
                             Realizar Arqueo y Cerrar Caja
-                        </button>
+                        </x-ui.button>
                     </div>
                 </form>
             </div>
@@ -63,31 +57,23 @@
                 </div>
             @enderror
 
-            <form wire:submit="openRegister" class="space-y-5">
-                <div>
-                    <label class="block text-sm font-medium text-text">Seleccionar Caja de Cobro <span class="text-danger">*</span></label>
-                    <select wire:model="selected_cash_register_id" class="mt-1 block w-full rounded-md border-border bg-surface shadow-sm focus:border-brand sm:text-lg px-4 py-3 border">
-                        <option value="">-- Elija la caja a operar --</option>
-                        @foreach($availableRegisters as $reg)
-                            <option value="{{ $reg->id }}">{{ $reg->name }} ({{ $reg->branch->name }})</option>
-                        @endforeach
-                    </select>
-                    @error('selected_cash_register_id') <span class="text-danger text-xs mt-1">{{ $message }}</span> @enderror
-                </div>
+            <form wire:submit="openRegister" class="space-y-6">
+                <x-ui.form.select wire:model="selected_cash_register_id" label="Seleccionar Caja de Cobro *">
+                    <option value="">-- Elija la caja a operar --</option>
+                    @foreach($availableRegisters as $reg)
+                        <option value="{{ $reg->id }}">{{ $reg->name }} ({{ $reg->branch->name }})</option>
+                    @endforeach
+                </x-ui.form.select>
                 
-                <div>
-                    <label class="block text-sm font-medium text-text">Monto Inicial (Base física) <span class="text-danger">*</span></label>
-                    <input type="number" step="0.01" wire:model="opening_amount" class="mt-1 block w-full text-lg font-mono rounded-md border-border bg-surface shadow-sm focus:border-brand px-4 py-3 border">
-                    @error('opening_amount') <span class="text-danger text-xs mt-1">{{ $message }}</span> @enderror
-                </div>
+                <x-ui.form.input wire:model="opening_amount" type="number" step="0.01" label="Monto Inicial (Base física) *" />
 
                 <div class="pt-4">
-                    <button type="submit" class="w-full bg-brand text-white px-6 py-3 rounded-lg font-bold text-lg hover:bg-brand-hover transition-colors flex justify-center items-center gap-2">
+                    <x-ui.button type="submit" class="w-full text-lg py-3 flex justify-center items-center gap-2">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4" />
                         </svg>
                         Aperturar Caja
-                    </button>
+                    </x-ui.button>
                 </div>
             </form>
         </div>

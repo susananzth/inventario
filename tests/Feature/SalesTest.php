@@ -54,7 +54,7 @@ test('it can open and close cash register successfully computing the difference'
 test('it creates a sale and correctly decreases inventory by event capturing', function () {
     // 1. Initial stock setup: 15 items
     $stockRegister = app(RegisterMovementAction::class);
-    $stockRegister->execute(new MovementData($this->branch->id, $this->variant->id, null, $this->user->id, 'in', 15, 5, 'disponible', 'Init'));
+    $stockRegister->execute(new MovementData($this->branch->id, $this->variant->id, null, $this->user->id, 'in', 15, \App\Shared\Domain\ValueObjects\Money::fromFloat(5), 'disponible', 'Init'));
     
     $getStock = app(GetStockAction::class);
     expect($getStock->execute($this->branch->id, $this->variant->id))->toBe(15.0);
@@ -71,17 +71,20 @@ test('it creates a sale and correctly decreases inventory by event capturing', f
         cash_register_session_id: $session->id,
         user_id: $this->user->id,
         customer_id: null,
-        subtotal: 30, discount: 0, tax_amount: 0, total: 30,
+        subtotal: \App\Shared\Domain\ValueObjects\Money::fromFloat(30), 
+        discount: \App\Shared\Domain\ValueObjects\Money::fromFloat(0), 
+        tax_amount: \App\Shared\Domain\ValueObjects\Money::fromFloat(0), 
+        total: \App\Shared\Domain\ValueObjects\Money::fromFloat(30),
         payment_condition: 'contado',
         items: [
-            new SaleItemData($this->variant->id, 3, 10, 30)
+            new SaleItemData($this->variant->id, 3, \App\Shared\Domain\ValueObjects\Money::fromFloat(10), \App\Shared\Domain\ValueObjects\Money::fromFloat(30))
         ],
         payments: [
-            new SalePaymentData('efectivo', 30)
+            new SalePaymentData('efectivo', \App\Shared\Domain\ValueObjects\Money::fromFloat(30))
         ]
     ));
 
-    expect((float)$sale->total)->toEqual(30.00);
+    expect((float)$sale->total->toFloat())->toEqual(30.00);
 
     // 4. Verify the Listener worked: stock should be 12 (15 - 3)
     expect($getStock->execute($this->branch->id, $this->variant->id))->toBe(12.0);

@@ -41,7 +41,7 @@ beforeEach(function () {
     $this->register = CashRegister::create(['branch_id' => $this->branch->id, 'name' => 'Caja 1']);
     
     $stockRegister = app(RegisterMovementAction::class);
-    $stockRegister->execute(new MovementData($this->branch->id, $this->variant->id, null, $this->user->id, 'in', 50, 10, 'disponible', 'Init'));
+    $stockRegister->execute(new MovementData($this->branch->id, $this->variant->id, null, $this->user->id, 'in', 50, \App\Shared\Domain\ValueObjects\Money::fromFloat(10), 'disponible', 'Init'));
     
     $openAction = app(OpenRegisterAction::class);
     $this->session = $openAction->execute($this->register, $this->user->id, 100.00);
@@ -56,37 +56,37 @@ test('it generates account receivable on credit sale and handles payments correc
         cash_register_session_id: $this->session->id,
         user_id: $this->user->id,
         customer_id: 1, // dummy customer
-        subtotal: 100, discount: 0, tax_amount: 0, total: 100,
+        subtotal: \App\Shared\Domain\ValueObjects\Money::fromFloat(100), discount: \App\Shared\Domain\ValueObjects\Money::fromFloat(0), tax_amount: \App\Shared\Domain\ValueObjects\Money::fromFloat(0), total: \App\Shared\Domain\ValueObjects\Money::fromFloat(100),
         payment_condition: 'credito',
         items: [
-            new SaleItemData($this->variant->id, 5, 20, 100)
+            new SaleItemData($this->variant->id, 5, \App\Shared\Domain\ValueObjects\Money::fromFloat(20), \App\Shared\Domain\ValueObjects\Money::fromFloat(100))
         ],
         payments: [
             // Even if Credit, they might give a 0 "initial downpayment" or small partial right now via payments.
-            new SalePaymentData('efectivo', 0) // Forcing 0 for purely credit
+            new SalePaymentData('efectivo', \App\Shared\Domain\ValueObjects\Money::fromFloat(0)) // Forcing 0 for purely credit
         ]
     ));
 
     $account = AccountsReceivable::where('sale_id', $sale->id)->first();
     
     expect($account)->not->toBeNull()
-          ->and((float)$account->total_amount)->toBe(100.00)
+          ->and($account->total_amount->toFloat())->toBe(100.00)
           ->and($account->status)->toBe('pending');
           
     $paymentAction = app(RegisterAccountPaymentAction::class);
     
     // Partially pay
-    $paymentAction->execute($account, $this->user->id, 40.00, 'efectivo');
+    $paymentAction->execute($account, $this->user->id, \App\Shared\Domain\ValueObjects\Money::fromFloat(40.00), 'efectivo');
     $account->refresh();
     
-    expect((float)$account->paid_amount)->toBe(40.00)
+    expect($account->paid_amount->toFloat())->toBe(40.00)
           ->and($account->status)->toBe('partial');
           
     // Fully pay
-    $paymentAction->execute($account, $this->user->id, 60.00, 'transferencia');
+    $paymentAction->execute($account, $this->user->id, \App\Shared\Domain\ValueObjects\Money::fromFloat(60.00), 'transferencia');
     $account->refresh();
     
-    expect((float)$account->paid_amount)->toBe(100.00)
+    expect($account->paid_amount->toFloat())->toBe(100.00)
           ->and($account->status)->toBe('paid');
 });
 
@@ -98,12 +98,12 @@ test('it handles returns shifting stock to en_evaluacion and later reclassifying
         cash_register_session_id: $this->session->id,
         user_id: $this->user->id,
         customer_id: null,
-        subtotal: 100, discount: 0, tax_amount: 0, total: 100,
+        subtotal: \App\Shared\Domain\ValueObjects\Money::fromFloat(100), discount: \App\Shared\Domain\ValueObjects\Money::fromFloat(0), tax_amount: \App\Shared\Domain\ValueObjects\Money::fromFloat(0), total: \App\Shared\Domain\ValueObjects\Money::fromFloat(100),
         payment_condition: 'contado',
         items: [
-            new SaleItemData($this->variant->id, 5, 20, 100) // Bought 5
+            new SaleItemData($this->variant->id, 5, \App\Shared\Domain\ValueObjects\Money::fromFloat(20), \App\Shared\Domain\ValueObjects\Money::fromFloat(100)) // Bought 5
         ],
-        payments: [new SalePaymentData('efectivo', 100)]
+        payments: [new SalePaymentData('efectivo', \App\Shared\Domain\ValueObjects\Money::fromFloat(100))]
     ));
     
     $getStock = app(GetStockAction::class);

@@ -92,5 +92,5 @@
         </x-slot>
     </x-ui.datatable>
     
-    <x-ui.modal />
+    <x-ui.confirm-modal />
 </div>

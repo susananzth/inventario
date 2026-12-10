@@ -14,7 +14,7 @@ final class ModuleMenu
      *
      * @return array<int, array{label: string, route: string, icon: string, permission: ?string, order: int}>
      */
-    public static function getItems(User $user): array
+    public static function getGroupedItems(User $user): array
     {
         $items = [];
         $files = glob(app_path('Modules/*/menu.php'));
@@ -38,6 +38,7 @@ final class ModuleMenu
                             'icon' => $item['icon'] ?? '',
                             'permission' => $item['permission'] ?? null,
                             'order' => $item['order'] ?? 100,
+                            'group' => $item['group'] ?? 'General',
                         ];
                     }
                 }
@@ -48,6 +49,15 @@ final class ModuleMenu
             return $a['order'] <=> $b['order'];
         });
 
-        return $items;
+        $grouped = [];
+        foreach ($items as $item) {
+            $groupName = $item['group'];
+            if (!isset($grouped[$groupName])) {
+                $grouped[$groupName] = [];
+            }
+            $grouped[$groupName][] = $item;
+        }
+
+        return $grouped;
     }
 }

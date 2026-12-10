@@ -23,8 +23,8 @@ final class AccountsReceivable extends Model
     ];
 
     protected $casts = [
-        'total_amount' => 'decimal:2',
-        'paid_amount' => 'decimal:2',
+        'total_amount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':total_amount_value,total_amount_currency',
+        'paid_amount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':paid_amount_value,paid_amount_currency',
         'due_date' => 'date',
     ];
 

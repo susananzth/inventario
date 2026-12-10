@@ -8,45 +8,53 @@ use App\Modules\Promotions\Domain\Models\Coupon;
 use App\Modules\Promotions\Domain\Models\Promotion;
 use App\Modules\Sales\Application\DTOs\CartCalculationRequest;
 use App\Modules\Sales\Application\DTOs\CartCalculationResult;
+use App\Shared\Domain\ValueObjects\Money;
 use Illuminate\Validation\ValidationException;
 
 final class CalculateCartTotalsAction
 {
     public function execute(CartCalculationRequest $request, float $taxRate = 0.0): CartCalculationResult
     {
+        // Require base currency to be constant for the cart (MVP assumes PEN)
+        $baseCurrency = 'PEN';
+
         // 1. Calculate Base Price
-        $baseSubtotal = 0.0;
+        $baseSubtotal = Money::of(0, $baseCurrency);
         foreach ($request->items as $item) {
-            $baseSubtotal += ($item->quantity * $item->unitPrice);
+            $baseSubtotal = $baseSubtotal->add($item->unitPrice->multiply($item->quantity));
         }
 
         // 2. Apply Auto Promotions
-        $discountAuto = 0.0;
         $now = now();
         $activePromos = Promotion::where('is_active', true)
             ->where('start_date', '<=', $now)
             ->where('end_date', '>=', $now)
             ->get();
 
-        $stackableDiscount = 0.0;
-        $bestNonStackableDiscount = 0.0;
+        $stackableDiscount = Money::of(0, $baseCurrency);
+        $bestNonStackableDiscount = Money::of(0, $baseCurrency);
 
         foreach ($activePromos as $promo) {
-            // For MVP, condition evaluating is kept simple (e.g. global cart > X)
-            $conditionMinCart = $promo->conditions['min_cart'] ?? 0;
-            if ($baseSubtotal >= $conditionMinCart) {
+            $conditionMinCart = (float)($promo->conditions['min_cart'] ?? 0);
+            
+            // Check condition against floated base subtotal
+            if ($baseSubtotal->toFloat() >= $conditionMinCart) {
                 // Calculate this promo's discount value
-                $calc = $promo->discount_type === 'percent' 
-                    ? ($baseSubtotal * ($promo->discount_value / 100))
-                    : $promo->discount_value;
+                if ($promo->discount_type === 'percent') {
+                     $calc = $baseSubtotal->multiply((float) $promo->discount_percentage / 100);
+                } else {
+                     $calc = $promo->discount_amount;
+                }
 
                 // Never discount more than subtotal
-                $calc = min($calc, $baseSubtotal);
+                if ($calc->amount > $baseSubtotal->amount) {
+                    $calc = $baseSubtotal;
+                }
 
                 if ($promo->is_stackable) {
-                    $stackableDiscount += $calc;
+                    $stackableDiscount = $stackableDiscount->add($calc);
                 } else {
-                    if ($calc > $bestNonStackableDiscount) {
+                    if ($calc->amount > $bestNonStackableDiscount->amount) {
                         $bestNonStackableDiscount = $calc;
                     }
                 }
@@ -54,16 +62,21 @@ final class CalculateCartTotalsAction
         }
 
         // Rule: take best non-stackable vs all stackables sum
-        $discountAuto = max($stackableDiscount, $bestNonStackableDiscount);
-        $discountAuto = min($discountAuto, $baseSubtotal); // safeguard
+        $discountAuto = $stackableDiscount->amount > $bestNonStackableDiscount->amount 
+            ? $stackableDiscount 
+            : $bestNonStackableDiscount;
+            
+        if ($discountAuto->amount > $baseSubtotal->amount) {
+            $discountAuto = $baseSubtotal;
+        }
         
-        $subtotalAfterAuto = $baseSubtotal - $discountAuto;
+        $subtotalAfterAuto = $baseSubtotal->subtract($discountAuto);
 
         // 3. Apply Manual Coupon
-        $discountCoupon = 0.0;
+        $discountCoupon = Money::of(0, $baseCurrency);
         $appliedCoupon = null;
 
-        if ($request->couponCode && $subtotalAfterAuto > 0) {
+        if ($request->couponCode && $subtotalAfterAuto->amount > 0) {
             $coupon = Coupon::where('code', $request->couponCode)
                 ->where('is_active', true)
                 ->where(function($q) use ($now) {
@@ -82,23 +95,28 @@ final class CalculateCartTotalsAction
                 }
             }
 
-            if ($subtotalAfterAuto < $coupon->min_cart_amount) {
+            if ($subtotalAfterAuto->amount < $coupon->min_cart_amount->amount) {
                 throw ValidationException::withMessages(['couponCode' => 'No se alcanza el monto mínimo para este cupón.']);
             }
 
-            $discountCoupon = $coupon->discount_type === 'percent'
-                ? ($subtotalAfterAuto * ((float)$coupon->discount_value / 100))
-                : (float)$coupon->discount_value;
+            if ($coupon->discount_type === 'percent') {
+                $discountCoupon = $subtotalAfterAuto->multiply((float)$coupon->discount_percentage / 100);
+            } else {
+                $discountCoupon = $coupon->discount_amount;
+            }
                 
-            $discountCoupon = min($discountCoupon, $subtotalAfterAuto);
+            if ($discountCoupon->amount > $subtotalAfterAuto->amount) {
+                 $discountCoupon = $subtotalAfterAuto;
+            }
+            
             $appliedCoupon = $coupon->code;
         }
 
-        $totalDiscount = $discountAuto + $discountCoupon;
-        $subtotalFinal = $baseSubtotal - $totalDiscount;
+        $totalDiscount = $discountAuto->add($discountCoupon);
+        $subtotalFinal = $baseSubtotal->subtract($totalDiscount);
         
-        $taxAmount = $subtotalFinal * $taxRate;
-        $finalTotal = $subtotalFinal + $taxAmount;
+        $taxAmount = $subtotalFinal->multiply($taxRate);
+        $finalTotal = $subtotalFinal->add($taxAmount);
 
         return new CartCalculationResult(
             baseSubtotal: $baseSubtotal,

@@ -49,7 +49,7 @@ final class InitiateTransferAction
                     user_id: $data->user_id,
                     type: 'out',
                     quantity: $item->quantity,
-                    cost: 0, // Cost recalculation deferred to Kardex specific cost/valuation engine or fetched from avg
+                    cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0.0), // Cost recalculation deferred to Kardex specific cost/valuation engine or fetched from avg
                     status: 'disponible',
                     reason: 'Transferencia despachada a sucursal destino',
                     reference: $transferItem
@@ -64,7 +64,7 @@ final class InitiateTransferAction
                     user_id: $data->user_id,
                     type: 'in',
                     quantity: $item->quantity,
-                    cost: 0,
+                    cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0.0),
                     status: 'en_transito',
                     reason: 'Transferencia en camino',
                     reference: $transferItem

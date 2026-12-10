@@ -14,12 +14,12 @@
     @endif
 
     <div class="flex gap-4 mb-4">
-        <select wire:model.live="statusFilter" class="rounded-md border-border bg-surface text-sm px-3 py-2 border shadow-sm">
+        <x-ui.form.select wire:model.live="statusFilter">
             <option value="disponible">Stock Disponible</option>
             <option value="danado">Stock Dañado / Merma</option>
             <option value="en_transito">Consolidado en Tránsito</option>
             <option value="en_evaluacion">En Evaluación (Cuarentena)</option>
-        </select>
+        </x-ui.form.select>
         <!-- Extensions for Branch and Variant filters could go here -->
     </div>
 
