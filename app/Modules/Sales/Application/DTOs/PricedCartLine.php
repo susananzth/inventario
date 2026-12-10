@@ -6,16 +6,16 @@ namespace App\Modules\Sales\Application\DTOs;
 
 use App\Shared\Domain\ValueObjects\Money;
 
-final class PricedCartLine
+final readonly class PricedCartLine
 {
     public function __construct(
-        public readonly string $key,
-        public readonly string $type,
-        public readonly int $id,
-        public readonly string $name,
-        public readonly string $sku,
-        public readonly float $quantity,
-        public readonly Money $unitPrice,
-        public readonly Money $lineTotal,
+        public string $key,
+        public string $type,
+        public int $id,
+        public string $name,
+        public string $sku,
+        public float $quantity,
+        public Money $unitPrice,
+        public Money $lineTotal,
     ) {}
 }

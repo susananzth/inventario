@@ -12,7 +12,7 @@ final class ModuleMenu
     /**
      * Resuelve y filtra los elementos del menú según los permisos del usuario.
      *
-     * @return array<int, array{label: string, route: string, icon: string, permission: ?string, order: int}>
+     * @return array<string, list<array{label: string, route: string, icon: string, permission: ?string, order: int, group: string}>>
      */
     public static function getGroupedItems(User $user): array
     {
@@ -45,16 +45,12 @@ final class ModuleMenu
             }
         }
 
-        usort($items, function (array $a, array $b) {
-            return $a['order'] <=> $b['order'];
-        });
+        usort($items, fn (array $a, array $b) => $a['order'] <=> $b['order']);
 
         $grouped = [];
         foreach ($items as $item) {
             $groupName = $item['group'];
-            if (! isset($grouped[$groupName])) {
-                $grouped[$groupName] = [];
-            }
+            $grouped[$groupName] ??= [];
             $grouped[$groupName][] = $item;
         }
 

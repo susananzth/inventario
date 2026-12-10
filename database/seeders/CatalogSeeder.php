@@ -18,13 +18,13 @@ class CatalogSeeder extends Seeder
     {
         // Unidades
         $unitPz = Unit::firstOrCreate(['short_name' => 'PZ'], ['name' => 'Pieza']);
-        $unitKg = Unit::firstOrCreate(['short_name' => 'KG'], ['name' => 'Kilogramo']);
-        $unitLt = Unit::firstOrCreate(['short_name' => 'LT'], ['name' => 'Litro']);
+        Unit::firstOrCreate(['short_name' => 'KG'], ['name' => 'Kilogramo']);
+        Unit::firstOrCreate(['short_name' => 'LT'], ['name' => 'Litro']);
 
         // Categorías
         $catElectronica = Category::firstOrCreate(['name' => 'Electrónica']);
         $catHogar = Category::firstOrCreate(['name' => 'Hogar']);
-        $catAlimentos = Category::firstOrCreate(['name' => 'Alimentos']);
+        Category::firstOrCreate(['name' => 'Alimentos']);
 
         // Productos
         $prodLaptop = Product::firstOrCreate(

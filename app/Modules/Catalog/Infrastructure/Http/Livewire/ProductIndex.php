@@ -42,7 +42,7 @@ final class ProductIndex extends Component
                 ->orWhere('brand', 'like', '%'.$this->search.'%');
         }
 
-        $query->orderBy($this->sortColumn ?? 'name', $this->sortDirection);
+        $query->orderBy($this->sortColumn, $this->sortDirection);
 
         return view('livewire.catalog.products-index', [
             'products' => $query->paginate($this->perPage),

@@ -6,11 +6,11 @@ namespace App\Shared\Domain\ValueObjects;
 
 use InvalidArgumentException;
 
-final class Money
+final readonly class Money
 {
     public function __construct(
-        public readonly int $amount,
-        public readonly string $currency
+        public int $amount,
+        public string $currency
     ) {
         if (trim($this->currency) === '') {
             throw new InvalidArgumentException('Currency must be provided.');

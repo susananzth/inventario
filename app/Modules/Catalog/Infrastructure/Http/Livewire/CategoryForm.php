@@ -70,7 +70,7 @@ final class CategoryForm extends Component
             session()->flash('success', 'Categoría creada.');
         }
 
-        return redirect()->route('catalog.categories');
+        return to_route('catalog.categories');
     }
 
     public function render()

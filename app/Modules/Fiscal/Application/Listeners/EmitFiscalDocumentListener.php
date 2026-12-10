@@ -15,6 +15,6 @@ final class EmitFiscalDocumentListener
     public function handle(SaleCreated $event): void
     {
         // Don't block the POS, dispatch job to Queue
-        EmitFiscalDocumentJob::dispatch($event->sale->id);
+        dispatch(new EmitFiscalDocumentJob($event->sale->id));
     }
 }

@@ -41,7 +41,7 @@ final class CategoryIndex extends Component
             $query->where('name', 'like', '%'.$this->search.'%');
         }
 
-        $query->orderBy($this->sortColumn ?? 'name', $this->sortDirection);
+        $query->orderBy($this->sortColumn, $this->sortDirection);
 
         return view('livewire.catalog.categories-index', [
             'categories' => $query->paginate($this->perPage),

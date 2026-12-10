@@ -41,7 +41,7 @@ final class RegisterAccountPaymentAction
             ]);
 
             $payment->load(['account.sale']); /* explicit load */
-            AccountPaymentRegistered::dispatch($payment);
+            event(new AccountPaymentRegistered($payment));
 
             return $payment;
         });

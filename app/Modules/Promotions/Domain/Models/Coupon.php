@@ -4,10 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Promotions\Domain\Models;
 
+use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Infrastructure\Casts\MoneyCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property Money|null $discount_amount
+ * @property Money|null $min_cart_amount
+ */
 final class Coupon extends Model
 {
     use HasFactory;

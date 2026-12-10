@@ -20,10 +20,10 @@ final class ResetPasswordAction
     {
         $status = Password::reset(
             [
-                'email' => $data['email'],
-                'password' => $data['password'],
-                'password_confirmation' => $data['passwordConfirmation'],
-                'token' => $data['token'],
+                'email' => $data->email,
+                'password' => $data->password,
+                'password_confirmation' => $data->passwordConfirmation,
+                'token' => $data->token,
             ],
             function ($user, string $password) {
                 $user->forceFill([

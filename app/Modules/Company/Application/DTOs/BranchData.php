@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Company\Application\DTOs;
 
-final class BranchData
+final readonly class BranchData
 {
     public function __construct(
-        public readonly string $name,
-        public readonly ?string $code,
-        public readonly ?string $address,
-        public readonly bool $is_active,
+        public string $name,
+        public ?string $code,
+        public ?string $address,
+        public bool $is_active,
     ) {}
 
     public static function fromArray(array $data): self

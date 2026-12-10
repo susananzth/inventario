@@ -6,8 +6,9 @@ namespace App\Modules\Accounting\Application\Listeners;
 
 use App\Modules\Accounting\Application\Actions\CreateAccountingEntryAction;
 use App\Modules\Sales\Domain\Events\AccountPaymentRegistered;
+use App\Modules\Sales\Domain\Models\AccountPayment;
 
-final class GenerateEntryFromAccountPaymentListener
+final readonly class GenerateEntryFromAccountPaymentListener
 {
     public function __construct(private CreateAccountingEntryAction $createAction) {}
 
@@ -34,7 +35,7 @@ final class GenerateEntryFromAccountPaymentListener
 
         $this->createAction->execute(
             branchId: $ar->sale->branch_id ?? null,
-            referenceType: 'App\Modules\Sales\Domain\Models\AccountPayment',
+            referenceType: AccountPayment::class,
             referenceId: $payment->id,
             description: 'Cobro parcial/total asociado a Venta #'.$ar->sale_id,
             date: $payment->created_at->toDateString(),

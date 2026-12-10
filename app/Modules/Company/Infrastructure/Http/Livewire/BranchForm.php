@@ -81,7 +81,7 @@ final class BranchForm extends Component
             session()->flash('success', 'Sucursal creada con éxito.');
         }
 
-        return redirect()->route('company.branches');
+        return to_route('company.branches');
     }
 
     public function render()

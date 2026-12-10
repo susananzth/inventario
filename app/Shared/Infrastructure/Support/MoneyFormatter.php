@@ -10,7 +10,7 @@ use App\Shared\Domain\ValueObjects\Money;
 final class MoneyFormatter
 {
     /** @var array<string, string> */
-    private const SYMBOLS = [
+    private const array SYMBOLS = [
         'PEN' => 'S/',
         'USD' => '$',
         'VES' => 'Bs.',
@@ -24,7 +24,7 @@ final class MoneyFormatter
     /** Formatea un monto suelto con la moneda base de la empresa. */
     public static function formatFloat(float $amount, ?string $currency = null): string
     {
-        $currency ??= app(CompanySettingsProvider::class)->current()->currency;
+        $currency ??= resolve(CompanySettingsProvider::class)->current()->currency;
 
         return self::format(Money::fromFloat($amount, $currency));
     }

@@ -6,17 +6,17 @@ namespace App\Modules\Sales\Application\DTOs;
 
 use App\Shared\Domain\ValueObjects\Money;
 
-final class CartCalculationResult
+final readonly class CartCalculationResult
 {
     public function __construct(
-        public readonly Money $baseSubtotal,
-        public readonly Money $discountAuto,
-        public readonly Money $discountCoupon,
-        public readonly Money $totalDiscount,
-        public readonly Money $taxAmount, // MVP taxes
-        public readonly Money $finalTotal,
-        public readonly ?string $appliedCoupon = null,
+        public Money $baseSubtotal,
+        public Money $discountAuto,
+        public Money $discountCoupon,
+        public Money $totalDiscount,
+        public Money $taxAmount, // MVP taxes
+        public Money $finalTotal,
+        public ?string $appliedCoupon = null,
         /** Base imponible: total sin impuesto, ya con descuentos. */
-        public readonly ?Money $netSubtotal = null,
+        public ?Money $netSubtotal = null,
     ) {}
 }

@@ -92,7 +92,7 @@ final class SalesHistory extends Component
         $sale = Sale::findOrFail($saleId);
         if ($sale->fiscal_status === 'error_emision') {
             $sale->update(['fiscal_status' => 'pendiente_emision']);
-            EmitFiscalDocumentJob::dispatch($sale->id);
+            dispatch(new EmitFiscalDocumentJob($sale->id));
             session()->flash('success', 'Reintento de emisión fiscal encolado exitosamente.');
         }
     }

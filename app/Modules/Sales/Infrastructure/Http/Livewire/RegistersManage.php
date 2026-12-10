@@ -14,7 +14,7 @@ use Livewire\Component;
 #[Layout('components.layouts.app')]
 final class RegistersManage extends Component
 {
-    public $activeSession = null;
+    public $activeSession;
 
     public ?int $selected_cash_register_id = null;
 

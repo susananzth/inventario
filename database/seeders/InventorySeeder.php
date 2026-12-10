@@ -22,7 +22,7 @@ class InventorySeeder extends Seeder
             return;
         }
 
-        $registerAction = app(RegisterMovementAction::class);
+        $registerAction = resolve(RegisterMovementAction::class);
 
         foreach ($variants as $variant) {
             // Carga inicial (disponible)
@@ -35,8 +35,7 @@ class InventorySeeder extends Seeder
                 quantity: 150.0,
                 cost: clone $variant->cost,
                 status: 'disponible',
-                reason: 'Carga inicial de inventario',
-                reference: null
+                reason: 'Carga inicial de inventario'
             ));
 
             // Simular algo dañado
@@ -49,8 +48,7 @@ class InventorySeeder extends Seeder
                 quantity: 5.0,
                 cost: clone $variant->cost,
                 status: 'danado',
-                reason: 'Ajuste físico: Dañado en almacén',
-                reference: null
+                reason: 'Ajuste físico: Dañado en almacén'
             ));
 
             // Simular algo en evaluación
@@ -63,8 +61,7 @@ class InventorySeeder extends Seeder
                 quantity: 2.0,
                 cost: clone $variant->cost,
                 status: 'en_evaluacion',
-                reason: 'Devolución de cliente por verificar',
-                reference: null
+                reason: 'Devolución de cliente por verificar'
             ));
 
             // En tránsito a otra sucursal
@@ -77,8 +74,7 @@ class InventorySeeder extends Seeder
                 quantity: 12.0,
                 cost: clone $variant->cost,
                 status: 'en_transito',
-                reason: 'Traslado desde Principal a Norte',
-                reference: null
+                reason: 'Traslado desde Principal a Norte'
             ));
             // Cuarentena temporal
             $registerAction->execute(new MovementData(
@@ -90,8 +86,7 @@ class InventorySeeder extends Seeder
                 quantity: 10.0,
                 cost: clone $variant->cost,
                 status: 'en_evaluacion',
-                reason: 'Lote en inspección sanitaria',
-                reference: null
+                reason: 'Lote en inspección sanitaria'
             ));
 
         }

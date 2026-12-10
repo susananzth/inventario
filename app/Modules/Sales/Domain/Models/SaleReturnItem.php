@@ -23,11 +23,13 @@ final class SaleReturnItem extends Model
         'quantity' => 'decimal:4',
     ];
 
+    /** @return BelongsTo<SaleReturn, $this> */
     public function saleReturn(): BelongsTo
     {
         return $this->belongsTo(SaleReturn::class);
     }
 
+    /** @return BelongsTo<SaleItem, $this> */
     public function saleItem(): BelongsTo
     {
         return $this->belongsTo(SaleItem::class);

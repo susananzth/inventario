@@ -87,7 +87,7 @@ final class ProductForm extends Component
 
     public function rules(): array
     {
-        $rules = [
+        return [
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'brand' => ['nullable', 'string', 'max:255'],
@@ -99,8 +99,6 @@ final class ProductForm extends Component
             'sku' => ['nullable', 'string', 'max:100'],
             'barcode' => ['nullable', 'string', 'max:100'],
         ];
-
-        return $rules;
     }
 
     public function save(CreateProductAction $create, UpdateProductAction $update)
@@ -144,7 +142,7 @@ final class ProductForm extends Component
             session()->flash('success', 'Producto creado exitosamente.');
         }
 
-        return redirect()->route('catalog.products');
+        return to_route('catalog.products');
     }
 
     public function render()

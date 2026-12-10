@@ -88,7 +88,7 @@ final class CombosForm extends Component
 
         session()->flash('success', 'Combo guardado exitosamente.');
 
-        return redirect()->route('promotions.combos');
+        return to_route('promotions.combos');
     }
 
     public function render()

@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Application\DTOs;
 
-final class TransferData
+final readonly class TransferData
 {
     /**
      * @param  array<TransferItemData>  $items
      */
     public function __construct(
-        public readonly int $source_branch_id,
-        public readonly int $destination_branch_id,
-        public readonly int $user_id,
-        public readonly array $items,
+        public int $source_branch_id,
+        public int $destination_branch_id,
+        public int $user_id,
+        public array $items,
     ) {}
 
     public static function fromArray(array $data): self

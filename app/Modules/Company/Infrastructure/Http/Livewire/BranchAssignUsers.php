@@ -33,11 +33,11 @@ final class BranchAssignUsers extends Component
             abort(403, 'No tienes permiso para asignar sucursales.');
         }
 
-        $action->execute($this->user, array_map('intval', $this->selectedBranchIds));
+        $action->execute($this->user, array_map(intval(...), $this->selectedBranchIds));
 
         session()->flash('success', 'Sucursales asignadas al usuario con éxito.');
 
-        return redirect()->route('identity.users'); // TODO: Or whichever user index route
+        return to_route('identity.users'); // TODO: Or whichever user index route
     }
 
     public function render()

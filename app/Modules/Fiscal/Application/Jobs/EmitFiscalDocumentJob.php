@@ -6,17 +6,14 @@ namespace App\Modules\Fiscal\Application\Jobs;
 
 use App\Modules\Sales\Domain\Models\Sale;
 use App\Shared\Application\Contracts\FiscalProviderInterface;
-use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\Tries;
 
+#[Tries(5)]
 final class EmitFiscalDocumentJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
-
-    public int $tries = 5;
+    use Queueable;
 
     public function __construct(
         public readonly int $saleId
@@ -32,7 +29,7 @@ final class EmitFiscalDocumentJob implements ShouldQueue
 
     public function handle(FiscalProviderInterface $fiscalProvider): void
     {
-        $sale = Sale::with(['items.variant'])->find($this->saleId);
+        $sale = Sale::with(['items.variant.product'])->find($this->saleId);
 
         if (! $sale || $sale->fiscal_status === 'emitido') {
             return;

@@ -9,7 +9,7 @@ use App\Modules\Catalog\Application\DTOs\VariantData;
 use App\Modules\Catalog\Domain\Models\Product;
 use Illuminate\Support\Facades\DB;
 
-final class CreateProductAction
+final readonly class CreateProductAction
 {
     public function __construct(private CreateVariantAction $createVariantAction) {}
 

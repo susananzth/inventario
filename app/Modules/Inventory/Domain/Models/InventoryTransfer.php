@@ -23,26 +23,31 @@ final class InventoryTransfer extends Model
         'status',
     ];
 
+    /** @return BelongsTo<Branch, $this> */
     public function sourceBranch(): BelongsTo
     {
         return $this->belongsTo(Branch::class, 'source_branch_id');
     }
 
+    /** @return BelongsTo<Branch, $this> */
     public function destinationBranch(): BelongsTo
     {
         return $this->belongsTo(Branch::class, 'destination_branch_id');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
+    /** @return BelongsTo<User, $this> */
     public function confirmer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'confirmed_by');
     }
 
+    /** @return HasMany<InventoryTransferItem, $this> */
     public function items(): HasMany
     {
         return $this->hasMany(InventoryTransferItem::class, 'transfer_id');

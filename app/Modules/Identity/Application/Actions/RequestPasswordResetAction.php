@@ -15,7 +15,7 @@ final class RequestPasswordResetAction
      */
     public function execute(RequestPasswordResetData $data): string
     {
-        $status = Password::sendResetLink(['email' => $data['email']]);
+        $status = Password::sendResetLink(['email' => $data->email]);
 
         if ($status !== Password::RESET_LINK_SENT) {
             throw ValidationException::withMessages([

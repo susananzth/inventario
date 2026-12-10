@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Company\Application\DTOs;
 
-final class CompanyData
+final readonly class CompanyData
 {
     public function __construct(
-        public readonly string $name,
-        public readonly ?string $fiscal_number,
-        public readonly string $base_currency,
-        public readonly ?string $fiscal_regime,
-        public readonly float $tax_rate = 0.18,
-        public readonly bool $prices_include_tax = true,
-        public readonly bool $allow_negative_stock = true,
-        public readonly string $receipt_mode = 'on_request',
+        public string $name,
+        public ?string $fiscal_number,
+        public string $base_currency,
+        public ?string $fiscal_regime,
+        public float $tax_rate = 0.18,
+        public bool $prices_include_tax = true,
+        public bool $allow_negative_stock = true,
+        public string $receipt_mode = 'on_request',
     ) {}
 
     public static function fromArray(array $data): self

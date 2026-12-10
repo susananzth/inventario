@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Domain\Models;
 
+use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Infrastructure\Casts\MoneyCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property Money|null $amount
+ */
 final class SalePayment extends Model
 {
     use HasFactory;
@@ -28,6 +32,7 @@ final class SalePayment extends Model
         'exchange_rate' => 'decimal:6',
     ];
 
+    /** @return BelongsTo<Sale, $this> */
     public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class);

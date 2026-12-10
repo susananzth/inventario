@@ -62,7 +62,7 @@ final class ProcessSaleReturnAction
 
             $saleReturn->update(['total_refunded' => $totalRefunded]);
 
-            SaleReturned::dispatch($saleReturn);
+            event(new SaleReturned($saleReturn));
 
             return $saleReturn->load('items.saleItem');
         });

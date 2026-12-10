@@ -13,7 +13,7 @@ use App\Shared\Domain\ValueObjects\Money;
 
 // Note: Queued explicitly for async decouple but for MVP we run sync if desired. Let's run Sync.
 
-final class DecrementStockFromSaleListener
+final readonly class DecrementStockFromSaleListener
 {
     public function __construct(
         private RegisterMovementAction $registerMovementAction,
