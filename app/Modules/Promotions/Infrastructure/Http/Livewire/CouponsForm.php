@@ -6,6 +6,7 @@ namespace App\Modules\Promotions\Infrastructure\Http\Livewire;
 
 use App\Modules\Promotions\Domain\Models\Coupon;
 use App\Shared\Domain\ValueObjects\Money;
+use App\Shared\Infrastructure\Support\RequiresPermission;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -13,6 +14,8 @@ use Livewire\Component;
 #[Layout('components.layouts.app')]
 final class CouponsForm extends Component
 {
+    use RequiresPermission;
+
     public ?int $editingId = null;
 
     public string $code = '';
@@ -31,6 +34,7 @@ final class CouponsForm extends Component
 
     public function mount(?int $id = null): void
     {
+        $this->requirePermission('promotions.coupons.manage');
         if ($id) {
             $this->editingId = $id;
             $coupon = Coupon::findOrFail($id);
@@ -50,11 +54,13 @@ final class CouponsForm extends Component
 
     public function generateCode(): void
     {
+        $this->requirePermission('promotions.coupons.manage');
         $this->code = strtoupper(Str::random(8));
     }
 
     public function save()
     {
+        $this->requirePermission('promotions.coupons.manage');
         $this->validate([
             'code' => "required|string|uppercase|max:50|unique:coupons,code,{$this->editingId}",
             'discountType' => 'required|in:fixed,percent',

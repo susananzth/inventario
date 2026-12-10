@@ -8,12 +8,15 @@ use App\Modules\Catalog\Domain\Models\Variant;
 use App\Modules\Promotions\Domain\Models\Combo;
 use App\Modules\Promotions\Domain\Models\ComboItem;
 use App\Shared\Domain\ValueObjects\Money;
+use App\Shared\Infrastructure\Support\RequiresPermission;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('components.layouts.app')]
 final class CombosForm extends Component
 {
+    use RequiresPermission;
+
     public ?int $editingId = null;
 
     public string $name = '';
@@ -28,6 +31,7 @@ final class CombosForm extends Component
 
     public function mount(?int $id = null): void
     {
+        $this->requirePermission('promotions.combos.manage');
         if ($id) {
             $this->editingId = $id;
             $combo = Combo::with('items')->findOrFail($id);
@@ -47,11 +51,13 @@ final class CombosForm extends Component
 
     public function addEmptyItem()
     {
+        $this->requirePermission('promotions.combos.manage');
         $this->comboItems[] = ['variant_id' => '', 'quantity' => 1];
     }
 
     public function save()
     {
+        $this->requirePermission('promotions.combos.manage');
         $this->validate([
             'name' => 'required|string|max:255',
             'sku' => "required|string|unique:combos,sku,{$this->editingId}",

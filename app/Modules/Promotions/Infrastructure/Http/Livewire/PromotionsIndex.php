@@ -6,6 +6,7 @@ namespace App\Modules\Promotions\Infrastructure\Http\Livewire;
 
 use App\Modules\Promotions\Domain\Models\Promotion;
 use App\Shared\Infrastructure\Support\HasDatatable;
+use App\Shared\Infrastructure\Support\RequiresPermission;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -13,14 +14,17 @@ use Livewire\Component;
 final class PromotionsIndex extends Component
 {
     use HasDatatable;
+    use RequiresPermission;
 
     public function mount(): void
     {
+        $this->requirePermission('promotions.auto.view');
         $this->sortColumn = 'name';
     }
 
     public function deletePromotion(int $id): void
     {
+        $this->requirePermission('promotions.auto.manage');
         $promo = Promotion::findOrFail($id);
         $promo->delete();
         session()->flash('success', 'Promoción eliminada exitosamente.');

@@ -16,4 +16,9 @@ return [
         'module' => 'Sales',
         'label' => 'Ver historial de ventas',
     ],
+    [
+        'key' => 'sales.credits.collect',
+        'module' => 'sales',
+        'label' => 'Cobrar Cuentas por Cobrar',
+    ],
 ];

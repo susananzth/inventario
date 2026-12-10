@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\Accounting\Infrastructure\Http\Livewire;
 
 use App\Modules\Accounting\Domain\Models\Account;
+use App\Shared\Infrastructure\Support\RequiresPermission;
 use Livewire\Component;
 
 class AccountsForm extends Component
 {
+    use RequiresPermission;
+
     public bool $isOpen = false;
 
     public string $code = '';
@@ -23,6 +26,7 @@ class AccountsForm extends Component
 
     public function openCreator(): void
     {
+        $this->requirePermission('accounting.accounts.manage');
         $this->reset(['code', 'name', 'type', 'is_group']);
         $this->isOpen = true;
     }
@@ -39,6 +43,7 @@ class AccountsForm extends Component
 
     public function save(): void
     {
+        $this->requirePermission('accounting.accounts.manage');
         $this->validate();
 
         Account::create([

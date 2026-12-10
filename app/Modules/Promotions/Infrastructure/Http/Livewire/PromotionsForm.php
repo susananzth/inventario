@@ -6,12 +6,15 @@ namespace App\Modules\Promotions\Infrastructure\Http\Livewire;
 
 use App\Modules\Promotions\Domain\Models\Promotion;
 use App\Shared\Domain\ValueObjects\Money;
+use App\Shared\Infrastructure\Support\RequiresPermission;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('components.layouts.app')]
 final class PromotionsForm extends Component
 {
+    use RequiresPermission;
+
     public ?int $editingId = null;
 
     public string $name = '';
@@ -32,6 +35,7 @@ final class PromotionsForm extends Component
 
     public function mount(?int $id = null): void
     {
+        $this->requirePermission('promotions.auto.manage');
         if ($id) {
             $this->editingId = $id;
             $promo = Promotion::findOrFail($id);
@@ -54,6 +58,7 @@ final class PromotionsForm extends Component
 
     public function save()
     {
+        $this->requirePermission('promotions.auto.manage');
         $this->validate([
             'name' => 'required|string|max:255',
             'discountType' => 'required|in:fixed,percent',
