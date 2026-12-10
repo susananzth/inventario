@@ -22,4 +22,4 @@ make test-filter f="NombreDelTest"
 ```
 
 ## Licencia
-Pendiente de definir.
+GNU Affero General Public License v3.0 o posterior (AGPL-3.0-or-later). Consulta el archivo [LICENSE](LICENSE). Si ofreces este software como servicio en red, debes publicar tus modificaciones bajo la misma licencia.
