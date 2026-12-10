@@ -6,11 +6,15 @@ namespace App\Modules\Accounting\Application\Listeners;
 
 use App\Modules\Accounting\Application\Actions\CreateAccountingEntryAction;
 use App\Modules\Sales\Domain\Events\SaleReturned;
+use App\Shared\Application\Contracts\CompanySettingsProvider;
 use App\Shared\Domain\ValueObjects\Money;
 
 final class GenerateEntryFromSaleReturnListener
 {
-    public function __construct(private CreateAccountingEntryAction $createAction) {}
+    public function __construct(
+        private CreateAccountingEntryAction $createAction,
+        private CompanySettingsProvider $settings,
+    ) {}
 
     public function handle(SaleReturned $event): void
     {
@@ -19,21 +23,24 @@ final class GenerateEntryFromSaleReturnListener
         $debits = [];
         $credits = [];
 
+        $settings = $this->settings->current();
+        $currency = $return->total_refunded->currency;
         $totalFloat = $return->total_refunded->toFloat();
-        $subtotalFloat = round($totalFloat / 1.18, 2);
-        $taxFloat = $totalFloat - $subtotalFloat;
+        $divisor = 1 + $settings->taxRate; // lo reembolsado ya incluye el impuesto en ambos modos
+        $subtotalFloat = round($totalFloat / $divisor, 2);
+        $taxFloat = round($totalFloat - $subtotalFloat, 2);
 
         // Reverse of sale
         // Debit
         $debits[] = [
             'account' => '74', // Descuentos y Bonificaciones (o devoluciones)
-            'amount' => Money::fromFloat($subtotalFloat),
+            'amount' => Money::fromFloat($subtotalFloat, $currency),
         ];
 
         if ($taxFloat > 0) {
             $debits[] = [
                 'account' => '4011', // IGV
-                'amount' => Money::fromFloat($taxFloat),
+                'amount' => Money::fromFloat($taxFloat, $currency),
             ];
         }
 

@@ -22,6 +22,10 @@ final class UpdateCompanyAction
             'fiscal_number' => $data->fiscal_number,
             'base_currency' => $data->base_currency,
             'fiscal_regime' => $data->fiscal_regime,
+            'tax_rate' => $data->tax_rate,
+            'prices_include_tax' => $data->prices_include_tax,
+            'allow_negative_stock' => $data->allow_negative_stock,
+            'receipt_mode' => $data->receipt_mode,
         ]);
 
         $company->save();

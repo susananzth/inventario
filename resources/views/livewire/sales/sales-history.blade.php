@@ -40,7 +40,7 @@
                     </span>
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-brand">
-                    ${{ number_format($sale->total->toFloat(), 2) }}
+                    {{ \App\Shared\Infrastructure\Support\MoneyFormatter::format($sale->total) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-center">
                     @if($sale->fiscal_status === 'emitido')

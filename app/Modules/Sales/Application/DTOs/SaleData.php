@@ -24,5 +24,6 @@ final class SaleData
         public readonly string $payment_condition,
         public readonly array $items,
         public readonly array $payments,
+        public readonly ?string $idempotency_key = null,
     ) {}
 }

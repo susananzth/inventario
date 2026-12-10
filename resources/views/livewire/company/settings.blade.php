@@ -36,6 +36,26 @@
 
         </div>
 
+        <h3 class="mt-8 mb-4 text-lg font-bold text-text">Cómo vendes</h3>
+        <div class="grid grid-cols-1 gap-6 sm:grid-cols-2">
+            <x-ui.form.input wire:model="tax_percent" type="number" step="0.01" label="Impuesto de ventas (%) — IGV, IVA…" />
+
+            <x-ui.form.select wire:model="prices_include_tax" label="Los precios que escribes">
+                <option value="1">Ya incluyen el impuesto (recomendado)</option>
+                <option value="0">No incluyen el impuesto (se suma al cobrar)</option>
+            </x-ui.form.select>
+
+            <x-ui.form.select wire:model="allow_negative_stock" label="Si el sistema cree que no hay stock">
+                <option value="1">Dejar vender y avisar para corregir el conteo</option>
+                <option value="0">No dejar vender</option>
+            </x-ui.form.select>
+
+            <x-ui.form.select wire:model="receipt_mode" label="Comprobante (boleta o factura)">
+                <option value="on_request">Solo cuando el cliente lo pide</option>
+                <option value="always">En todas las ventas</option>
+            </x-ui.form.select>
+        </div>
+
         <div class="mt-8 flex justify-end">
             <x-ui.button type="submit" variant="primary">
                 Guardar Configuración

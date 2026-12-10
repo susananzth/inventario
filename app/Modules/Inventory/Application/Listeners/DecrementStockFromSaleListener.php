@@ -8,17 +8,22 @@ use App\Modules\Inventory\Application\Actions\RegisterMovementAction;
 use App\Modules\Inventory\Application\DTOs\MovementData;
 use App\Modules\Promotions\Domain\Models\Combo;
 use App\Modules\Sales\Domain\Events\SaleCreated;
+use App\Shared\Application\Contracts\CompanySettingsProvider;
 use App\Shared\Domain\ValueObjects\Money;
 
 // Note: Queued explicitly for async decouple but for MVP we run sync if desired. Let's run Sync.
 
 final class DecrementStockFromSaleListener
 {
-    public function __construct(private RegisterMovementAction $registerMovementAction) {}
+    public function __construct(
+        private RegisterMovementAction $registerMovementAction,
+        private CompanySettingsProvider $settings,
+    ) {}
 
     public function handle(SaleCreated $event): void
     {
         $sale = $event->sale;
+        $allowNegative = $this->settings->current()->allowNegativeStock;
 
         foreach ($sale->items as $item) {
             if ($item->combo_id) {
@@ -35,7 +40,8 @@ final class DecrementStockFromSaleListener
                             cost: Money::fromFloat(0.0),
                             status: 'disponible',
                             reason: "Venta Combo N° {$sale->id}",
-                            reference: $item
+                            reference: $item,
+                            allowNegative: $allowNegative
                         ));
                     }
                 }
@@ -50,7 +56,8 @@ final class DecrementStockFromSaleListener
                     cost: Money::fromFloat(0.0),
                     status: 'disponible',
                     reason: "Venta N° {$sale->id}",
-                    reference: $item
+                    reference: $item,
+                    allowNegative: $allowNegative
                 ));
             }
         }

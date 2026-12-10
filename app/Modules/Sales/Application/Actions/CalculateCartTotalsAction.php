@@ -14,10 +14,12 @@ use Illuminate\Validation\ValidationException;
 
 final class CalculateCartTotalsAction
 {
-    public function execute(CartCalculationRequest $request, float $taxRate = 0.0): CartCalculationResult
-    {
-        // Require base currency to be constant for the cart (MVP assumes PEN)
-        $baseCurrency = 'PEN';
+    public function execute(
+        CartCalculationRequest $request,
+        float $taxRate = 0.0,
+        bool $pricesIncludeTax = false,
+        string $baseCurrency = 'PEN',
+    ): CartCalculationResult {
 
         // 1. Calculate Base Price
         $baseSubtotal = Money::of(0, $baseCurrency);
@@ -116,8 +118,16 @@ final class CalculateCartTotalsAction
         $totalDiscount = $discountAuto->add($discountCoupon);
         $subtotalFinal = $baseSubtotal->subtract($totalDiscount);
 
-        $taxAmount = $subtotalFinal->multiply($taxRate);
-        $finalTotal = $subtotalFinal->add($taxAmount);
+        if ($pricesIncludeTax) {
+            // El precio ya trae el impuesto: se separa, no se suma.
+            $finalTotal = $subtotalFinal;
+            $netSubtotal = Money::of((int) round($finalTotal->amount / (1 + $taxRate)), $baseCurrency);
+            $taxAmount = $finalTotal->subtract($netSubtotal);
+        } else {
+            $netSubtotal = $subtotalFinal;
+            $taxAmount = $netSubtotal->multiply($taxRate);
+            $finalTotal = $netSubtotal->add($taxAmount);
+        }
 
         return new CartCalculationResult(
             baseSubtotal: $baseSubtotal,
@@ -126,7 +136,8 @@ final class CalculateCartTotalsAction
             totalDiscount: $totalDiscount,
             taxAmount: $taxAmount,
             finalTotal: $finalTotal,
-            appliedCoupon: $appliedCoupon
+            appliedCoupon: $appliedCoupon,
+            netSubtotal: $netSubtotal,
         );
     }
 }

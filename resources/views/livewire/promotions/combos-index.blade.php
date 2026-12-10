@@ -37,7 +37,7 @@
                     {{ $combo->name }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-bold text-text">
-                    ${{ number_format($combo->price->toFloat(), 2) }}
+                    {{ \App\Shared\Infrastructure\Support\MoneyFormatter::format($combo->price) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap">
                     @if($combo->is_active)

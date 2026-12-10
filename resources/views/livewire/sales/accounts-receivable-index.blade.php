@@ -35,13 +35,13 @@
                     #{{ str_pad((string)$account->sale_id, 8, '0', STR_PAD_LEFT) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-text font-medium">
-                    ${{ number_format($account->total_amount->toFloat(), 2) }}
+                    {{ \App\Shared\Infrastructure\Support\MoneyFormatter::format($account->total_amount) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-success font-medium">
-                    ${{ number_format($account->paid_amount->toFloat(), 2) }}
+                    {{ \App\Shared\Infrastructure\Support\MoneyFormatter::format($account->paid_amount) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-danger font-bold">
-                    ${{ number_format($restante, 2) }}
+                    {{ \App\Shared\Infrastructure\Support\MoneyFormatter::formatFloat((float) $restante) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-text-muted">
                     {{ $account->due_date ? $account->due_date->format('d/m/Y') : '-' }}
@@ -69,7 +69,7 @@
 
             <div>
                 <label class="block text-sm font-medium text-text">Monto restante a pagar</label>
-                <div class="text-2xl font-black text-danger mt-1">${{ number_format($maxPayable, 2) }}</div>
+                <div class="text-2xl font-black text-danger mt-1">{{ \App\Shared\Infrastructure\Support\MoneyFormatter::formatFloat((float) $maxPayable) }}</div>
             </div>
 
             <div class="grid grid-cols-2 gap-4 mt-4">

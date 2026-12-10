@@ -15,6 +15,8 @@ final class CartCalculationResult
         public readonly Money $totalDiscount,
         public readonly Money $taxAmount, // MVP taxes
         public readonly Money $finalTotal,
-        public readonly ?string $appliedCoupon = null
+        public readonly ?string $appliedCoupon = null,
+        /** Base imponible: total sin impuesto, ya con descuentos. */
+        public readonly ?Money $netSubtotal = null,
     ) {}
 }
