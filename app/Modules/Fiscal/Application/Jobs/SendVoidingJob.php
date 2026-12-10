@@ -11,6 +11,8 @@ use App\Modules\Fiscal\Application\DTOs\FiscalReference;
 use App\Modules\Fiscal\Application\DTOs\GatewayResult;
 use App\Modules\Fiscal\Application\DTOs\VoidingPayload;
 use App\Modules\Fiscal\Application\Services\PayloadBuilder;
+use App\Modules\Fiscal\Application\Support\DebitNoteEvent;
+use App\Modules\Fiscal\Domain\Enums\DocumentType;
 use App\Modules\Fiscal\Domain\Enums\FiscalStatus;
 use App\Modules\Fiscal\Domain\Models\FiscalDocument;
 use App\Modules\Fiscal\Domain\Models\FiscalSetting;
@@ -113,6 +115,10 @@ final class SendVoidingJob implements ShouldQueue
         }
 
         $document->update(['status' => FiscalStatus::Voided, 'voided_at' => now()]);
+
+        if ($document->document_type === DocumentType::DebitNote) {
+            event(DebitNoteEvent::for($document, reversal: true, date: $voiding->issued_on->toDateString()));
+        }
 
         if ($document->sale_id !== null && ! $document->document_type->isNote()) {
             $sales->recordFiscalStatus($document->sale_id, FiscalStatus::Voided->value, $document->document_type->value, $document->fullNumber(), null);

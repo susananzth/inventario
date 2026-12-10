@@ -8,6 +8,8 @@ use App\Modules\Fiscal\Application\Contracts\FiscalGateway;
 use App\Modules\Fiscal\Application\DTOs\FiscalCredentials;
 use App\Modules\Fiscal\Application\DTOs\GatewayResult;
 use App\Modules\Fiscal\Application\Services\PayloadBuilder;
+use App\Modules\Fiscal\Application\Support\DebitNoteEvent;
+use App\Modules\Fiscal\Domain\Enums\DocumentType;
 use App\Modules\Fiscal\Domain\Enums\FiscalStatus;
 use App\Modules\Fiscal\Domain\Models\FiscalDocument;
 use App\Modules\Fiscal\Domain\Models\FiscalSetting;
@@ -130,6 +132,10 @@ final class SendFiscalDocumentJob implements ShouldQueue
         }
 
         $document->save();
+
+        if ($document->document_type === DocumentType::DebitNote && $document->status->isValid()) {
+            event(DebitNoteEvent::for($document));
+        }
 
         if ($document->sale_id !== null && ! $document->document_type->isNote() && ! $result->retryable) {
             $sales->recordFiscalStatus(
