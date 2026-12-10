@@ -43,36 +43,47 @@
                     {{ \App\Shared\Infrastructure\Support\MoneyFormatter::format($sale->total) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-center">
-                    @if($sale->fiscal_status === 'emitido')
-                        <span class="inline-flex rounded-full bg-success-soft px-2 py-1 text-xs font-semibold text-success border border-success/20">
-                            {{ $sale->fiscal_document_number }}
-                        </span>
-                    @elseif($sale->fiscal_status === 'pendiente_emision')
-                        <span class="inline-flex rounded-full bg-warning-soft px-2 py-1 text-xs font-semibold text-warning border border-warning/20">
-                            PENDIENTE
-                        </span>
-                    @elseif($sale->fiscal_status === 'error_emision')
+                    @php
+                        $fiscal = match ($sale->fiscal_status) {
+                            'accepted' => ['Aceptado', 'bg-success-soft text-success border-success/20'],
+                            'observed' => ['Aceptado con observaciones', 'bg-success-soft text-success border-success/20'],
+                            'pending' => ['Enviando', 'bg-warning-soft text-warning border-warning/20'],
+                            'failed' => ['Sin enviar', 'bg-danger-soft text-danger border-danger/20'],
+                            'rejected' => ['Rechazado', 'bg-danger-soft text-danger border-danger/20'],
+                            'voided' => ['Anulado', 'bg-surface-muted text-text-muted border-border'],
+                            default => null,
+                        };
+                    @endphp
+                    @if ($fiscal)
                         <div class="flex flex-col items-center gap-1">
-                            <span class="inline-flex rounded-full bg-danger-soft px-2 py-1 text-xs font-semibold text-danger border border-danger/20" title="{{ $sale->fiscal_errors }}">
-                                ERROR CDR
+                            <span class="font-mono text-xs text-text">{{ $sale->fiscal_document_number }}</span>
+                            <span class="inline-flex rounded-full px-2 py-1 text-xs font-semibold border {{ $fiscal[1] }}" title="{{ $sale->fiscal_errors }}">
+                                {{ $fiscal[0] }}
                             </span>
-                            <x-ui.button wire:click="retryFiscalEmission({{ $sale->id }})" variant="secondary" class="!px-2 !py-0.5 !text-[10px] !bg-gray-800 dark:!bg-gray-200 !text-white border-0 mt-1">
-                                Reintentar
-                            </x-ui.button>
+                            @if (in_array($sale->fiscal_status, ['accepted', 'observed'], true))
+                                <span class="flex gap-2 text-xs">
+                                    <a href="{{ route('fiscal.sale-file', [$sale->id, 'xml']) }}" class="text-brand underline">XML</a>
+                                    <a href="{{ route('fiscal.sale-file', [$sale->id, 'cdr']) }}" class="text-brand underline">CDR</a>
+                                </span>
+                            @elseif (in_array($sale->fiscal_status, ['failed', 'rejected', 'voided'], true))
+                                <x-ui.button wire:click="retryFiscalEmission({{ $sale->id }})" variant="secondary" class="!px-2 !py-0.5 !text-xs">
+                                    {{ $sale->fiscal_status === 'failed' ? 'Reintentar' : 'Emitir de nuevo' }}
+                                </x-ui.button>
+                            @endif
                         </div>
                     @else
                         <span class="text-xs text-text-muted">-</span>
                     @endif
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm">
-                    @if($sale->status === 'completada' && $sale->fiscal_status !== 'error')
+                    @if($sale->status === 'completada')
                         <span class="inline-flex rounded-full bg-success-soft px-2 py-1 text-xs font-semibold text-success border border-success/20">COMPLETADA</span>
                     @else
                         <span class="inline-flex rounded-full bg-danger-soft px-2 py-1 text-xs font-semibold text-danger border border-danger/20">ANULADA</span>
                     @endif
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-right">
-                    @if($sale->status === 'completada' && $sale->fiscal_status !== 'error')
+                    @if($sale->status === 'completada')
                         <x-ui.button wire:click="openReturnModal({{ $sale->id }})" variant="secondary" class="!px-3 !py-1.5 !text-xs !bg-gray-800 dark:!bg-gray-200 !text-white dark:!text-gray-900 border-0">
                             Devolver
                         </x-ui.button>

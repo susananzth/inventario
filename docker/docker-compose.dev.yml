@@ -6,6 +6,10 @@ services:
   app:
     build:
       target: app_dev # en dev, php-fpm + worker + scheduler corren juntos en este contenedor
+      args:
+        # www-data toma el uid/gid del usuario del host (ver Dockerfile, etapa app_dev)
+        HOST_UID: ${HOST_UID:-1000}
+        HOST_GID: ${HOST_GID:-1000}
     volumes:
       - .:/var/www/html:delegated
       - /var/www/html/vendor

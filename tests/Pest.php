@@ -1,7 +1,8 @@
 <?php
 
+use App\Modules\Fiscal\Application\Contracts\FiscalGateway;
+use App\Modules\Fiscal\Application\DTOs\GatewayResult;
 use App\Modules\Identity\Application\PermissionResolver;
-use App\Shared\Application\Contracts\FiscalProviderInterface;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -10,15 +11,11 @@ pest()->extend(TestCase::class)
         // de usuario se repiten al reiniciar la base, así que se limpia en cada prueba.
         PermissionResolver::clearAllCache();
 
-        $mock = Mockery::mock(FiscalProviderInterface::class);
-        $mock->shouldReceive('emit')
-            ->andReturn([
-                'success' => true,
-                'number' => 'B001-00001234',
-            ])
-            ->byDefault();
+        // Ninguna prueba habla con SUNAT: el envío se acepta salvo que la prueba diga otra cosa.
+        $mock = Mockery::mock(FiscalGateway::class);
+        $mock->shouldReceive('send')->andReturn(GatewayResult::accepted('<xml/>', base64_encode('cdr')))->byDefault();
 
-        $this->app->instance(FiscalProviderInterface::class, $mock);
+        $this->app->instance(FiscalGateway::class, $mock);
     })
     ->in('Feature');
 

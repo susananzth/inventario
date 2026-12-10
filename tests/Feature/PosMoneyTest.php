@@ -15,9 +15,12 @@ use App\Modules\Promotions\Domain\Models\Promotion;
 use App\Modules\Sales\Application\Actions\CreateSaleAction;
 use App\Modules\Sales\Application\Actions\OpenRegisterAction;
 use App\Modules\Sales\Application\Actions\PriceCartAction;
+use App\Modules\Sales\Application\Actions\ProcessSaleReturnAction;
 use App\Modules\Sales\Application\DTOs\SaleData;
 use App\Modules\Sales\Application\DTOs\SaleItemData;
 use App\Modules\Sales\Application\DTOs\SalePaymentData;
+use App\Modules\Sales\Application\DTOs\SaleReturnData;
+use App\Modules\Sales\Application\DTOs\SaleReturnItemData;
 use App\Modules\Sales\Domain\Models\CashRegister;
 use App\Modules\Sales\Domain\Models\Sale;
 use App\Modules\Sales\Infrastructure\Http\Livewire\PosTerminal;
@@ -250,4 +253,49 @@ test('manual stock adjustments can never leave stock negative', function () {
         user_id: $this->admin->id, type: 'out', quantity: 1, cost: null,
         status: 'disponible', reason: 'Merma',
     )))->toThrow(ValidationException::class);
+});
+
+/** Venta de 2 unidades por el POS y devolución de una a la vez. */
+function sellTwoAndReturn(object $test): array
+{
+    Livewire::actingAs($test->admin)->test(PosTerminal::class)
+        ->call('addToCart', 'variant', $test->variant->id)
+        ->call('incrementQuantity', "variant_{$test->variant->id}")
+        ->call('openPayment')
+        ->call('processSale')
+        ->assertHasNoErrors();
+
+    $sale = Sale::latest('id')->first();
+    $return = fn () => resolve(ProcessSaleReturnAction::class)->execute(
+        new SaleReturnData($sale->id, $test->admin->id, 'Cambio', [
+            new SaleReturnItemData($sale->items()->value('id'), 1, 'disponible'),
+        ]),
+    );
+
+    return [$sale, $return()->total_refunded->amount, $return()->total_refunded->amount];
+}
+
+test('una devolución reembolsa lo pagado, con el descuento de la venta', function () {
+    ($this->stockIn)(10);
+    Promotion::create([
+        'name' => '10 % todo', 'discount_type' => 'percent', 'discount_percentage' => 10,
+        'start_date' => now()->subDay(), 'end_date' => now()->addDay(), 'is_stackable' => false, 'is_active' => true, 'conditions' => [],
+    ]);
+
+    [$sale, $first, $second] = sellTwoAndReturn($this);
+
+    expect($sale->total->amount)->toBe(1800)
+        ->and($first)->toBe(900)
+        ->and($second)->toBe(900);
+});
+
+test('con precios sin impuesto la devolución también reembolsa el impuesto cobrado', function () {
+    ($this->stockIn)(10);
+    $this->company->update(['prices_include_tax' => false]);
+
+    [$sale, $first, $second] = sellTwoAndReturn($this);
+
+    expect($sale->total->amount)->toBe(2360)
+        ->and($first + $second)->toBe(2360)
+        ->and($first)->toBe(1180);
 });

@@ -1,6 +1,7 @@
 <?php
 
-use App\Modules\Fiscal\Infrastructure\Providers\GreenterFactory;
+use App\Modules\Fiscal\Application\DTOs\FiscalCredentials;
+use App\Modules\Fiscal\Infrastructure\Gateways\GreenterFactory;
 use App\Modules\Identity\Application\Actions\LoginAction;
 use App\Modules\Identity\Application\DTOs\LoginData;
 use App\Modules\Identity\Domain\Models\User;
@@ -30,18 +31,13 @@ test('login is blocked after too many failed attempts even with the right passwo
 });
 
 test('sunat production refuses to start without real credentials', function () {
-    config(['fiscal.sunat' => [
-        'environment' => 'production',
-        'sol_user' => null,
-        'sol_password' => null,
-        'certificate_path' => null,
-    ]]);
+    $credentials = new FiscalCredentials(production: true, ruc: '20000000001', solUser: null, solPassword: null, certificate: null);
 
-    expect(fn () => GreenterFactory::create())->toThrow(RuntimeException::class);
+    expect(fn () => GreenterFactory::create($credentials))->toThrow(RuntimeException::class);
 });
 
 test('sunat beta works without any configured secret', function () {
-    config(['fiscal.sunat.environment' => 'beta']);
+    $credentials = new FiscalCredentials(production: false, ruc: '20000000001', solUser: null, solPassword: null, certificate: null);
 
-    expect(GreenterFactory::create())->toBeInstanceOf(See::class);
+    expect(GreenterFactory::create($credentials))->toBeInstanceOf(See::class);
 });

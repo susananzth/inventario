@@ -24,3 +24,4 @@ require __DIR__.'/modules/inventory-web.php';
 require __DIR__.'/modules/sales-web.php';
 require __DIR__.'/modules/promotions-web.php';
 require __DIR__.'/modules/accounting-web.php';
+require __DIR__.'/modules/fiscal-web.php';

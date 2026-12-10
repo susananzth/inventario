@@ -41,6 +41,8 @@ class PcgeSeeder extends Seeder
             ['code' => '70', 'name' => 'Ventas', 'type' => 'income', 'is_group' => true],
             ['code' => '701', 'name' => 'Mercaderías (Ventas)', 'type' => 'income', 'is_group' => false],
             ['code' => '74', 'name' => 'Descuentos, Rebajas y Bonificaciones Concedidos', 'type' => 'expense', 'is_group' => false], // Contrapartida de ingresos
+            ['code' => '759', 'name' => 'Otros Ingresos de Gestión', 'type' => 'income', 'is_group' => false],
+            ['code' => '772', 'name' => 'Ingresos Financieros: Intereses', 'type' => 'income', 'is_group' => false],
         ];
 
         foreach ($accounts as $acc) {

@@ -26,6 +26,7 @@ final class EloquentCompanySettingsProvider implements CompanySettingsProvider
             pricesIncludeTax: (bool) $company->prices_include_tax,
             allowNegativeStock: (bool) $company->allow_negative_stock,
             receiptMode: $company->receipt_mode,
+            fiscalNumber: $company->fiscal_number,
         );
     }
 }

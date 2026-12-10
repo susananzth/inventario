@@ -230,6 +230,54 @@
                         <div class="text-4xl font-black text-brand">{{ $fmt($totals->finalTotal) }}</div>
                     </div>
 
+                    @if ($this->fiscalEnabled)
+                        @php
+                            $receiptOptions = ['boleta' => 'Boleta', 'factura' => 'Factura'];
+                            if (! $this->receiptRequired()) {
+                                $receiptOptions = ['' => 'Sin comprobante'] + $receiptOptions;
+                            }
+                            $needsId = $receiptType === 'boleta'
+                                && $totals->finalTotal->currency === 'PEN'
+                                && $totals->finalTotal->amount >= config('fiscal.boleta_identity_threshold');
+                        @endphp
+                        <fieldset class="space-y-3 rounded-xl border border-border p-3">
+                            <legend class="px-1 text-sm font-bold text-text">Comprobante</legend>
+                            <div class="grid {{ count($receiptOptions) === 3 ? 'grid-cols-3' : 'grid-cols-2' }} gap-2" role="radiogroup">
+                                @foreach ($receiptOptions as $value => $label)
+                                    <button type="button" role="radio" aria-checked="{{ $receiptType === $value ? 'true' : 'false' }}"
+                                        wire:click="setReceiptType('{{ $value }}')"
+                                        class="rounded-lg px-3 py-3 font-bold border {{ $receiptType === $value ? 'bg-brand text-white border-brand' : 'bg-surface-elevated text-text border-border' }}">
+                                        {{ $label }}
+                                    </button>
+                                @endforeach
+                            </div>
+
+                            @if ($receiptType === 'factura')
+                                <x-ui.form.input wire:model="customerDocNumber" inputmode="numeric" maxlength="11" label="RUC del cliente" />
+                                <x-ui.form.input wire:model="customerName" label="Razón social" />
+                                <x-ui.form.input wire:model="customerAddress" label="Dirección (opcional)" />
+                            @elseif ($receiptType === 'boleta')
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <x-ui.form.select wire:model="customerDocType" label="Documento del cliente">
+                                        <option value="-">{{ $needsId ? 'Elige uno' : 'Sin documento' }}</option>
+                                        <option value="1">DNI</option>
+                                        <option value="4">Carné de extranjería</option>
+                                        <option value="7">Pasaporte</option>
+                                    </x-ui.form.select>
+                                    <x-ui.form.input wire:model="customerDocNumber" label="Número" />
+                                </div>
+                                <x-ui.form.input wire:model="customerName" label="Nombre del cliente" />
+                                @if ($needsId)
+                                    <p class="text-sm text-text-muted">Desde S/ 700 la boleta lleva el documento y el nombre del cliente.</p>
+                                @endif
+                            @endif
+
+                            @error('customer')
+                                <p class="rounded-lg bg-danger-soft p-3 text-sm font-bold text-danger border border-danger/30">{{ $message }}</p>
+                            @enderror
+                        </fieldset>
+                    @endif
+
                     <div class="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
                         @foreach($payments as $index => $payment)
                             <div class="space-y-2 rounded-xl border border-border p-3" wire:key="payment-{{ $index }}">
