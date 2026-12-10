@@ -40,7 +40,7 @@
         </li>
 
         <li class="rounded-xl bg-surface-elevated ring-1 ring-border p-4 flex items-center gap-4">
-            <span class="h-8 w-8 shrink-0 rounded-full {{ $hasOpenSession ? 'bg-success' : 'bg-brand' }} text-white flex items-center justify-center font-bold">3</span>
+            <span class="h-8 w-8 shrink-0 rounded-full bg-brand text-white flex items-center justify-center font-bold">3</span>
             <div class="flex-1">
                 <p class="font-bold text-text">Abre la caja y vende</p>
                 <p class="text-sm text-text-muted">Se abre desde la pantalla de venta.</p>

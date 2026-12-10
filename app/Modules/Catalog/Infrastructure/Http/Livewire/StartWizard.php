@@ -6,7 +6,6 @@ namespace App\Modules\Catalog\Infrastructure\Http\Livewire;
 
 use App\Modules\Catalog\Application\Actions\LoadSampleCatalogAction;
 use App\Modules\Catalog\Domain\Models\Product;
-use App\Modules\Sales\Domain\Models\CashRegisterSession;
 use App\Shared\Infrastructure\Support\RequiresPermission;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -42,7 +41,6 @@ final class StartWizard extends Component
     {
         return view('livewire.catalog.start-wizard', [
             'hasProducts' => Product::query()->exists(),
-            'hasOpenSession' => CashRegisterSession::where('user_id', auth()->id())->whereNull('closed_at')->exists(),
             'rubros' => LoadSampleCatalogAction::RUBROS,
         ]);
     }

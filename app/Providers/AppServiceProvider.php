@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Modules\Catalog\Infrastructure\CatalogQuickProductCreator;
 use App\Modules\Company\Infrastructure\EloquentCompanyRegistrar;
 use App\Modules\Company\Infrastructure\EloquentCompanySettingsProvider;
 use App\Modules\Inventory\Application\Listeners\DecrementStockFromSaleListener;
@@ -10,6 +11,7 @@ use App\Modules\Sales\Domain\Events\SaleCreated;
 use App\Modules\Sales\Domain\Events\SaleReturned;
 use App\Shared\Application\Contracts\CompanyRegistrar;
 use App\Shared\Application\Contracts\CompanySettingsProvider;
+use App\Shared\Application\Contracts\QuickProductCreator;
 use App\Shared\Infrastructure\Tenancy\TenantContext;
 use Illuminate\Auth\Events\Authenticated;
 use Illuminate\Auth\Events\Logout;
@@ -25,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(TenantContext::class);
         $this->app->bind(CompanyRegistrar::class, EloquentCompanyRegistrar::class);
+        $this->app->bind(QuickProductCreator::class, CatalogQuickProductCreator::class);
 
         $this->app->bind(
             CompanySettingsProvider::class,

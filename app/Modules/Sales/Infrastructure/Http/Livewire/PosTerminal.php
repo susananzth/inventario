@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Infrastructure\Http\Livewire;
 
-use App\Modules\Catalog\Application\Actions\QuickCreateProductAction;
 use App\Modules\Catalog\Domain\Models\Variant;
 use App\Modules\Promotions\Domain\Models\Combo;
 use App\Modules\Promotions\Domain\Models\Coupon;
@@ -17,6 +16,7 @@ use App\Modules\Sales\Application\DTOs\SaleItemData;
 use App\Modules\Sales\Application\DTOs\SalePaymentData;
 use App\Modules\Sales\Domain\Models\CashRegister;
 use App\Modules\Sales\Domain\Models\CashRegisterSession;
+use App\Shared\Application\Contracts\QuickProductCreator;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Infrastructure\Support\RequiresPermission;
 use App\Shared\Infrastructure\Tenancy\TenantRule;
@@ -206,7 +206,7 @@ final class PosTerminal extends Component
         $this->showQuickCreate = true;
     }
 
-    public function quickCreate(QuickCreateProductAction $action): void
+    public function quickCreate(QuickProductCreator $creator): void
     {
         $this->requirePermission('catalog.products.create');
 
@@ -216,11 +216,11 @@ final class PosTerminal extends Component
             'quickBarcode' => ['nullable', 'string', 'max:64', TenantRule::unique('variants', 'barcode')],
         ], [], ['quickName' => 'nombre', 'quickPrice' => 'precio', 'quickBarcode' => 'código de barras']);
 
-        $variant = $action->execute($this->quickName, (float) $this->quickPrice, $this->quickBarcode ?: null);
+        $variantId = $creator->create($this->quickName, (float) $this->quickPrice, $this->quickBarcode ?: null);
 
         $this->showQuickCreate = false;
         $this->searchQuery = '';
-        $this->addToCart('variant', $variant->id);
+        $this->addToCart('variant', $variantId);
     }
 
     public function openRegister(OpenRegisterAction $action): void
