@@ -4,31 +4,35 @@ declare(strict_types=1);
 
 namespace App\Modules\Inventory\Infrastructure\Http\Livewire;
 
-use App\Modules\Catalog\Domain\Models\Variant;
-use App\Modules\Inventory\Application\Actions\GetStockAction;
 use App\Modules\Inventory\Application\Actions\ReclassifyStockAction;
-use App\Modules\Company\Domain\Models\Branch;
+use App\Modules\Inventory\Domain\Models\InventoryMovement;
+use App\Shared\Infrastructure\Support\HasDatatable;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 #[Layout('components.layouts.app')]
 final class EvaluationStockManager extends Component
 {
-    use \App\Shared\Infrastructure\Support\HasDatatable;
+    use HasDatatable;
 
     public bool $showModal = false;
-    
+
     // Process form
     public ?int $selectedBranchId = null;
+
     public ?int $selectedVariantId = null;
+
     public string $selectedVariantName = '';
+
     public float $maxQuantity = 0;
+
     public string $quantity = '';
+
     public string $newCondition = 'disponible';
-    
+
     public function mount(): void
     {
-        if (!auth()->user()?->hasPermissionTo('inventory.movements.create')) {
+        if (! auth()->user()?->hasPermissionTo('inventory.movements.create')) {
             abort(403);
         }
         $this->sortColumn = 'qty';
@@ -70,7 +74,7 @@ final class EvaluationStockManager extends Component
 
     public function render()
     {
-        $evaluations = \App\Modules\Inventory\Domain\Models\InventoryMovement::where('status', 'en_evaluacion')
+        $evaluations = InventoryMovement::where('status', 'en_evaluacion')
             ->selectRaw('branch_id, variant_id, sum(case when type="in" then quantity else -quantity end) as qty')
             ->groupBy('branch_id', 'variant_id')
             ->having('qty', '>', 0)

@@ -13,19 +13,15 @@ final class MoneyCast implements CastsAttributes
     public function __construct(
         protected string $amountField,
         protected string $currencyField
-    ) {
-    }
+    ) {}
 
     /**
-     * @param Model $model
-     * @param string $key
-     * @param mixed $value
-     * @param array $attributes
-     * @return Money|null
+     * @param  Model  $model
+     * @param  mixed  $value
      */
     public function get($model, string $key, $value, array $attributes): ?Money
     {
-        if (!isset($attributes[$this->amountField]) || !isset($attributes[$this->currencyField])) {
+        if (! isset($attributes[$this->amountField]) || ! isset($attributes[$this->currencyField])) {
             return null;
         }
 
@@ -36,11 +32,8 @@ final class MoneyCast implements CastsAttributes
     }
 
     /**
-     * @param Model $model
-     * @param string $key
-     * @param mixed $value
-     * @param array $attributes
-     * @return array
+     * @param  Model  $model
+     * @param  mixed  $value
      */
     public function set($model, string $key, $value, array $attributes): array
     {
@@ -51,7 +44,7 @@ final class MoneyCast implements CastsAttributes
             ];
         }
 
-        if (!$value instanceof Money) {
+        if (! $value instanceof Money) {
             throw new \InvalidArgumentException('The given value is not a Money instance.');
         }
 

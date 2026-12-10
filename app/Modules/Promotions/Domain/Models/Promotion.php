@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Promotions\Domain\Models;
 
+use App\Shared\Infrastructure\Casts\MoneyCast;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -25,7 +26,7 @@ final class Promotion extends Model
     ];
 
     protected $casts = [
-        'discount_amount' => \App\Shared\Infrastructure\Casts\MoneyCast::class.':discount_amount,discount_currency',
+        'discount_amount' => MoneyCast::class.':discount_amount,discount_currency',
         'discount_percentage' => 'decimal:2',
         'start_date' => 'datetime',
         'end_date' => 'datetime',

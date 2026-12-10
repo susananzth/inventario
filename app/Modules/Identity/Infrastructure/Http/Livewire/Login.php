@@ -13,7 +13,9 @@ use Livewire\Component;
 final class Login extends Component
 {
     public string $email = '';
+
     public string $password = '';
+
     public bool $remember = false;
 
     /**

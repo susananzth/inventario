@@ -9,6 +9,7 @@ use App\Modules\Promotions\Domain\Models\Promotion;
 use App\Modules\Sales\Application\DTOs\CartCalculationRequest;
 use App\Modules\Sales\Application\DTOs\CartCalculationResult;
 use App\Shared\Domain\ValueObjects\Money;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class CalculateCartTotalsAction
@@ -35,15 +36,15 @@ final class CalculateCartTotalsAction
         $bestNonStackableDiscount = Money::of(0, $baseCurrency);
 
         foreach ($activePromos as $promo) {
-            $conditionMinCart = (float)($promo->conditions['min_cart'] ?? 0);
-            
+            $conditionMinCart = (float) ($promo->conditions['min_cart'] ?? 0);
+
             // Check condition against floated base subtotal
             if ($baseSubtotal->toFloat() >= $conditionMinCart) {
                 // Calculate this promo's discount value
                 if ($promo->discount_type === 'percent') {
-                     $calc = $baseSubtotal->multiply((float) $promo->discount_percentage / 100);
+                    $calc = $baseSubtotal->multiply((float) $promo->discount_percentage / 100);
                 } else {
-                     $calc = $promo->discount_amount;
+                    $calc = $promo->discount_amount;
                 }
 
                 // Never discount more than subtotal
@@ -62,14 +63,14 @@ final class CalculateCartTotalsAction
         }
 
         // Rule: take best non-stackable vs all stackables sum
-        $discountAuto = $stackableDiscount->amount > $bestNonStackableDiscount->amount 
-            ? $stackableDiscount 
+        $discountAuto = $stackableDiscount->amount > $bestNonStackableDiscount->amount
+            ? $stackableDiscount
             : $bestNonStackableDiscount;
-            
+
         if ($discountAuto->amount > $baseSubtotal->amount) {
             $discountAuto = $baseSubtotal;
         }
-        
+
         $subtotalAfterAuto = $baseSubtotal->subtract($discountAuto);
 
         // 3. Apply Manual Coupon
@@ -79,17 +80,17 @@ final class CalculateCartTotalsAction
         if ($request->couponCode && $subtotalAfterAuto->amount > 0) {
             $coupon = Coupon::where('code', $request->couponCode)
                 ->where('is_active', true)
-                ->where(function($q) use ($now) {
+                ->where(function ($q) use ($now) {
                     $q->whereNull('expires_at')->orWhere('expires_at', '>=', $now);
                 })
                 ->first();
 
-            if (!$coupon) {
+            if (! $coupon) {
                 throw ValidationException::withMessages(['couponCode' => 'Cupón inválido o expirado.']);
             }
 
             if ($coupon->max_uses !== null) {
-                $uses = \Illuminate\Support\Facades\DB::table('coupon_usages')->where('coupon_id', $coupon->id)->count();
+                $uses = DB::table('coupon_usages')->where('coupon_id', $coupon->id)->count();
                 if ($uses >= $coupon->max_uses) {
                     throw ValidationException::withMessages(['couponCode' => 'El cupón alcanzó su límite de usos.']);
                 }
@@ -100,21 +101,21 @@ final class CalculateCartTotalsAction
             }
 
             if ($coupon->discount_type === 'percent') {
-                $discountCoupon = $subtotalAfterAuto->multiply((float)$coupon->discount_percentage / 100);
+                $discountCoupon = $subtotalAfterAuto->multiply((float) $coupon->discount_percentage / 100);
             } else {
                 $discountCoupon = $coupon->discount_amount;
             }
-                
+
             if ($discountCoupon->amount > $subtotalAfterAuto->amount) {
-                 $discountCoupon = $subtotalAfterAuto;
+                $discountCoupon = $subtotalAfterAuto;
             }
-            
+
             $appliedCoupon = $coupon->code;
         }
 
         $totalDiscount = $discountAuto->add($discountCoupon);
         $subtotalFinal = $baseSubtotal->subtract($totalDiscount);
-        
+
         $taxAmount = $subtotalFinal->multiply($taxRate);
         $finalTotal = $subtotalFinal->add($taxAmount);
 

@@ -38,7 +38,7 @@ return new class extends Migration
             $table->foreignId('unit_id')->constrained('units')->cascadeOnDelete();
             $table->decimal('conversion_factor', 10, 4);
             $table->timestamps();
-            
+
             $table->unique(['product_id', 'unit_id']);
         });
 

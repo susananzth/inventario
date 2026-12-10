@@ -14,7 +14,7 @@ final class StockAlertsDashboard extends Component
 {
     public function mount(): void
     {
-        if (!auth()->user()?->hasPermissionTo('inventory.alerts.view')) {
+        if (! auth()->user()?->hasPermissionTo('inventory.alerts.view')) {
             abort(403);
         }
     }

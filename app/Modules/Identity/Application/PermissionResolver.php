@@ -11,6 +11,7 @@ final class PermissionResolver
 {
     /**
      * Cache map: [userId => [permissionKey => bool]]
+     *
      * @var array<int, array<string, bool>>
      */
     private static array $cache = [];
@@ -23,7 +24,7 @@ final class PermissionResolver
             return false;
         }
 
-        if (!isset(self::$cache[$userId])) {
+        if (! isset(self::$cache[$userId])) {
             self::loadUserPermissions($user);
         }
 

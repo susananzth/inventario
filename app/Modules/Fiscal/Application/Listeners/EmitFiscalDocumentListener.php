@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Fiscal\Application\Listeners;
 
-use App\Modules\Sales\Domain\Events\SaleCreated;
 use App\Modules\Fiscal\Application\Jobs\EmitFiscalDocumentJob;
-use Illuminate\Contracts\Queue\ShouldQueue;
+use App\Modules\Sales\Domain\Events\SaleCreated;
 
 final class EmitFiscalDocumentListener
 {

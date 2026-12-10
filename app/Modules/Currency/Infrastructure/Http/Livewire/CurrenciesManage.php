@@ -6,6 +6,7 @@ namespace App\Modules\Currency\Infrastructure\Http\Livewire;
 
 use App\Modules\Currency\Domain\Models\Currency;
 use App\Shared\Infrastructure\Support\HasDatatable;
+use App\Shared\Infrastructure\Support\RequiresPermission;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -13,22 +14,29 @@ use Livewire\Component;
 final class CurrenciesManage extends Component
 {
     use HasDatatable;
+    use RequiresPermission;
 
     public bool $showModal = false;
+
     public ?string $editingId = null;
 
     public string $code = '';
+
     public string $name = '';
+
     public string $symbol = '';
+
     public bool $isBase = false;
 
     public function mount(): void
     {
+        $this->requirePermission('currency.manage');
         $this->sortColumn = 'code';
     }
 
     public function openModal(?string $id = null): void
     {
+        $this->requirePermission('currency.manage');
         $this->reset(['code', 'name', 'symbol', 'isBase']);
         $this->editingId = $id;
 
@@ -45,8 +53,9 @@ final class CurrenciesManage extends Component
 
     public function save(): void
     {
+        $this->requirePermission('currency.manage');
         $this->validate([
-            'code' => 'required|string|size:3|unique:currencies,code,' . ($this->editingId ? "'$this->editingId'" : 'NULL'),
+            'code' => 'required|string|size:3|unique:currencies,code,'.($this->editingId ? "'$this->editingId'" : 'NULL'),
             'name' => 'required|string|max:255',
             'symbol' => 'required|string|max:10',
             'isBase' => 'boolean',
@@ -73,7 +82,7 @@ final class CurrenciesManage extends Component
     public function render()
     {
         $currencies = Currency::query()
-            ->when($this->search, fn($q) => $q->where('name', 'like', "%{$this->search}%")->orWhere('code', 'like', "%{$this->search}%"))
+            ->when($this->search, fn ($q) => $q->where('name', 'like', "%{$this->search}%")->orWhere('code', 'like', "%{$this->search}%"))
             ->orderBy($this->sortColumn, $this->sortDirection)
             ->paginate($this->perPage);
 

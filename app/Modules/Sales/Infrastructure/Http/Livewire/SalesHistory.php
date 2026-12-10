@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Infrastructure\Http\Livewire;
 
+use App\Modules\Fiscal\Application\Jobs\EmitFiscalDocumentJob;
+use App\Modules\Sales\Application\Actions\ProcessSaleReturnAction;
+use App\Modules\Sales\Application\DTOs\SaleReturnData;
+use App\Modules\Sales\Application\DTOs\SaleReturnItemData;
 use App\Modules\Sales\Domain\Models\Sale;
 use App\Shared\Infrastructure\Support\HasDatatable;
 use Livewire\Attributes\Layout;
@@ -15,13 +19,16 @@ final class SalesHistory extends Component
     use HasDatatable;
 
     public bool $showReturnModal = false;
+
     public ?Sale $selectedSale = null;
+
     public array $returnItems = []; // [sale_item_id => ['qty' => 0, 'condition' => 'en_evaluacion']]
+
     public string $returnReason = '';
 
     public function mount(): void
     {
-        if (!auth()->user()?->hasPermissionTo('sales.history.view')) {
+        if (! auth()->user()?->hasPermissionTo('sales.history.view')) {
             abort(403);
         }
         $this->sortColumn = 'created_at';
@@ -42,7 +49,7 @@ final class SalesHistory extends Component
         $this->showReturnModal = true;
     }
 
-    public function processReturn(\App\Modules\Sales\Application\Actions\ProcessSaleReturnAction $action): void
+    public function processReturn(ProcessSaleReturnAction $action): void
     {
         $this->validate([
             'returnReason' => 'required|string|min:3',
@@ -51,7 +58,7 @@ final class SalesHistory extends Component
         $itemsToReturn = [];
         foreach ($this->returnItems as $itemId => $data) {
             if ((float) $data['qty'] > 0) {
-                $itemsToReturn[] = new \App\Modules\Sales\Application\DTOs\SaleReturnItemData(
+                $itemsToReturn[] = new SaleReturnItemData(
                     sale_item_id: $itemId,
                     quantity: (float) $data['qty'],
                     inventory_condition: $data['condition']
@@ -61,17 +68,18 @@ final class SalesHistory extends Component
 
         if (empty($itemsToReturn)) {
             $this->addError('returnItems', 'Debe seleccionar al menos un producto y cantidad para devolver.');
+
             return;
         }
 
         try {
-            $action->execute(new \App\Modules\Sales\Application\DTOs\SaleReturnData(
+            $action->execute(new SaleReturnData(
                 sale_id: $this->selectedSale->id,
                 user_id: auth()->id(),
                 reason: $this->returnReason,
                 items: $itemsToReturn
             ));
-            
+
             session()->flash('success', 'Devolución procesada correctamente y notificada al almacén.');
             $this->showReturnModal = false;
         } catch (\Exception $e) {
@@ -82,10 +90,10 @@ final class SalesHistory extends Component
     public function retryFiscalEmission(int $saleId): void
     {
         $sale = Sale::findOrFail($saleId);
-        if ($sale->fiscal_status === "error_emision") {
-            $sale->update(["fiscal_status" => "pendiente_emision"]);
-            \App\Modules\Fiscal\Application\Jobs\EmitFiscalDocumentJob::dispatch($sale->id);
-            session()->flash("success", "Reintento de emisión fiscal encolado exitosamente.");
+        if ($sale->fiscal_status === 'error_emision') {
+            $sale->update(['fiscal_status' => 'pendiente_emision']);
+            EmitFiscalDocumentJob::dispatch($sale->id);
+            session()->flash('success', 'Reintento de emisión fiscal encolado exitosamente.');
         }
     }
 
@@ -93,10 +101,10 @@ final class SalesHistory extends Component
     {
         $sales = Sale::with(['user', 'session.cashRegister', 'payments'])
             ->when($this->search, function ($q) {
-                $q->where('id', 'like', '%' . $this->search . '%')
-                  ->orWhereHas('user', function ($uq) {
-                      $uq->where('name', 'like', '%' . $this->search . '%');
-                  });
+                $q->where('id', 'like', '%'.$this->search.'%')
+                    ->orWhereHas('user', function ($uq) {
+                        $uq->where('name', 'like', '%'.$this->search.'%');
+                    });
             })
             ->orderBy($this->sortColumn, $this->sortDirection)
             ->paginate($this->perPage);

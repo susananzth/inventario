@@ -11,7 +11,7 @@ final class RequestPasswordResetData
     ) {}
 
     /**
-     * @param array{email: string} $data
+     * @param  array{email: string}  $data
      */
     public static function fromArray(array $data): self
     {

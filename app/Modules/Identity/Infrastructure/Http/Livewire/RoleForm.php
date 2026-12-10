@@ -16,16 +16,19 @@ use Livewire\Component;
 final class RoleForm extends Component
 {
     public ?Role $role = null;
+
     public bool $isEdit = false;
 
     public string $name = '';
+
     public string $slug = '';
+
     public array $selectedPermissionIds = [];
 
     public function mount(?int $id = null): void
     {
         if ($id !== null) {
-            if (!auth()->user()?->hasPermissionTo('identity.roles.edit')) {
+            if (! auth()->user()?->hasPermissionTo('identity.roles.edit')) {
                 abort(403, 'No tienes permiso para editar roles.');
             }
             $this->role = Role::findOrFail($id);
@@ -34,7 +37,7 @@ final class RoleForm extends Component
             $this->slug = $this->role->slug;
             $this->selectedPermissionIds = $this->role->permissions()->pluck('permissions.id')->toArray();
         } else {
-            if (!auth()->user()?->hasPermissionTo('identity.roles.create')) {
+            if (! auth()->user()?->hasPermissionTo('identity.roles.create')) {
                 abort(403, 'No tienes permiso para crear roles.');
             }
         }
@@ -51,10 +54,10 @@ final class RoleForm extends Component
             'selectedPermissionIds.*' => ['exists:permissions,id'],
         ];
 
-        if (!$this->isEdit) {
+        if (! $this->isEdit) {
             $rules['slug'] = ['required', 'string', 'max:255', 'unique:roles,slug'];
-        } elseif ($this->role && !$this->role->is_system) {
-            $rules['slug'] = ['required', 'string', 'max:255', 'unique:roles,slug,' . $this->role->id];
+        } elseif ($this->role && ! $this->role->is_system) {
+            $rules['slug'] = ['required', 'string', 'max:255', 'unique:roles,slug,'.$this->role->id];
         }
 
         return $rules;

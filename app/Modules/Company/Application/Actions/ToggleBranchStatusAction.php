@@ -10,7 +10,7 @@ final class ToggleBranchStatusAction
 {
     public function execute(Branch $branch): bool
     {
-        $branch->is_active = !$branch->is_active;
+        $branch->is_active = ! $branch->is_active;
         $branch->save();
 
         return $branch->is_active;

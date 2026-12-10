@@ -10,6 +10,7 @@ use App\Modules\Catalog\Domain\Models\Category;
 use App\Modules\Catalog\Domain\Models\Product;
 use App\Modules\Catalog\Domain\Models\Unit;
 use App\Modules\Catalog\Domain\Models\Variant;
+use App\Modules\Identity\Application\PermissionResolver;
 use App\Modules\Identity\Domain\Models\Role;
 use App\Modules\Identity\Domain\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,7 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    \App\Modules\Identity\Application\PermissionResolver::clearAllCache();
+    PermissionResolver::clearAllCache();
     $this->artisan('db:seed', ['--class' => 'PermissionsSeeder']);
     $this->artisan('db:seed', ['--class' => 'RolesSeeder']);
 
@@ -55,8 +56,8 @@ test('create product action generates implicit variant when none provided', func
         'base_unit_id' => $unit->id,
         'variants' => [], // NO VARIANTS explicitly sent
         'product_units' => [
-            ['unit_id' => $unit->id, 'conversion_factor' => 1]
-        ]
+            ['unit_id' => $unit->id, 'conversion_factor' => 1],
+        ],
     ]);
 
     $product = $action->execute($dto);
@@ -73,7 +74,6 @@ test('create product action generates implicit variant when none provided', func
     expect($implicitVariant->qr_code)->toStartWith('QR-');
 });
 
-
 test('create product action handles explicit variants', function () {
     $unit = Unit::create(['name' => 'Piece', 'short_name' => 'PZ']);
 
@@ -85,7 +85,7 @@ test('create product action handles explicit variants', function () {
         'variants' => [
             ['sku' => 'TS-RED-M', 'barcode' => '12345'],
             ['sku' => 'TS-BLU-L', 'barcode' => '67890'],
-        ]
+        ],
     ]);
 
     $product = $action->execute($dto);
@@ -94,7 +94,6 @@ test('create product action handles explicit variants', function () {
     expect($product->variants[0]->sku)->toBe('TS-RED-M');
     expect($product->variants[1]->sku)->toBe('TS-BLU-L');
 });
-
 
 test('product module views are protected by permissions', function () {
     $guest = User::factory()->create();

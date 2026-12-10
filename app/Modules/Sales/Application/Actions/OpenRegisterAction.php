@@ -19,7 +19,7 @@ final class OpenRegisterAction
 
         if ($activeSession) {
             throw ValidationException::withMessages([
-                'cash_register_id' => 'Esta caja ya tiene una sesión abierta.'
+                'cash_register_id' => 'Esta caja ya tiene una sesión abierta.',
             ]);
         }
 
@@ -30,7 +30,7 @@ final class OpenRegisterAction
 
         if ($userActiveSession) {
             throw ValidationException::withMessages([
-                'user_id' => 'El cajero ya tiene una sesión activa en otra caja.'
+                'user_id' => 'El cajero ya tiene una sesión activa en otra caja.',
             ]);
         }
 

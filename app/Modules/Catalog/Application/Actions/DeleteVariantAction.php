@@ -12,10 +12,10 @@ final class DeleteVariantAction
     public function execute(Variant $variant): void
     {
         $product = $variant->product;
-        
+
         if ($product->variants()->count() <= 1) {
             throw ValidationException::withMessages([
-                'variant' => 'No se puede eliminar la variante porque un producto debe tener al menos una variante.'
+                'variant' => 'No se puede eliminar la variante porque un producto debe tener al menos una variante.',
             ]);
         }
 

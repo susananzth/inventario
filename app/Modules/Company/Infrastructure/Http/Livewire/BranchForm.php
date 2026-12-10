@@ -15,17 +15,21 @@ use Livewire\Component;
 final class BranchForm extends Component
 {
     public ?Branch $branch = null;
+
     public bool $isEdit = false;
 
     public string $name = '';
+
     public ?string $code = null;
+
     public ?string $address = null;
+
     public bool $is_active = true;
 
     public function mount(?int $id = null): void
     {
         if ($id !== null) {
-            if (!auth()->user()?->hasPermissionTo('company.branches.edit')) {
+            if (! auth()->user()?->hasPermissionTo('company.branches.edit')) {
                 abort(403, 'No tienes permiso para editar sucursales.');
             }
             $this->branch = Branch::findOrFail($id);
@@ -35,7 +39,7 @@ final class BranchForm extends Component
             $this->address = $this->branch->address;
             $this->is_active = $this->branch->is_active;
         } else {
-            if (!auth()->user()?->hasPermissionTo('company.branches.create')) {
+            if (! auth()->user()?->hasPermissionTo('company.branches.create')) {
                 abort(403, 'No tienes permiso para crear sucursales.');
             }
         }
@@ -49,10 +53,10 @@ final class BranchForm extends Component
             'is_active' => ['boolean'],
         ];
 
-        if (!$this->isEdit) {
+        if (! $this->isEdit) {
             $rules['code'] = ['nullable', 'string', 'max:50', 'unique:branches,code'];
         } elseif ($this->branch) {
-            $rules['code'] = ['nullable', 'string', 'max:50', 'unique:branches,code,' . $this->branch->id];
+            $rules['code'] = ['nullable', 'string', 'max:50', 'unique:branches,code,'.$this->branch->id];
         }
 
         return $rules;

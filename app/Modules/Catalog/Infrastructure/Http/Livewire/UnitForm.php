@@ -15,15 +15,17 @@ use Livewire\Component;
 final class UnitForm extends Component
 {
     public ?Unit $unit = null;
+
     public bool $isEdit = false;
 
     public string $name = '';
+
     public string $short_name = '';
 
     public function mount(?int $id = null): void
     {
         if ($id !== null) {
-            if (!auth()->user()?->hasPermissionTo('catalog.units.edit')) {
+            if (! auth()->user()?->hasPermissionTo('catalog.units.edit')) {
                 abort(403);
             }
             $this->unit = Unit::findOrFail($id);
@@ -31,7 +33,7 @@ final class UnitForm extends Component
             $this->name = $this->unit->name;
             $this->short_name = $this->unit->short_name;
         } else {
-            if (!auth()->user()?->hasPermissionTo('catalog.units.create')) {
+            if (! auth()->user()?->hasPermissionTo('catalog.units.create')) {
                 abort(403);
             }
         }

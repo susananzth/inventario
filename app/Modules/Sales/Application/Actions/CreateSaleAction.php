@@ -66,7 +66,7 @@ final class CreateSaleAction
             SaleCreated::dispatch($sale);
 
             if ($sale->payment_condition === 'credito') {
-                app(\App\Modules\Sales\Application\Actions\CreateAccountReceivableAction::class)->execute($sale);
+                app(CreateAccountReceivableAction::class)->execute($sale);
             }
 
             return $sale;

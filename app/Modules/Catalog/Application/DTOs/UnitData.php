@@ -9,8 +9,7 @@ final class UnitData
     public function __construct(
         public readonly string $name,
         public readonly string $short_name,
-    ) {
-    }
+    ) {}
 
     public static function fromArray(array $data): self
     {

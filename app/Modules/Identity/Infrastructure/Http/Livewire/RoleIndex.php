@@ -17,15 +17,16 @@ final class RoleIndex extends Component
 
     public function mount(): void
     {
-        if (!auth()->user()?->hasPermissionTo('identity.roles.view')) {
+        if (! auth()->user()?->hasPermissionTo('identity.roles.view')) {
             abort(403, 'No tienes permiso para ver los roles y permisos del sistema.');
         }
     }
 
     public function deleteRole(int $roleId, DeleteRoleAction $action)
     {
-        if (!auth()->user()?->hasPermissionTo('identity.roles.delete')) {
+        if (! auth()->user()?->hasPermissionTo('identity.roles.delete')) {
             session()->flash('error', 'No tienes permiso para realizar esta acción.');
+
             return;
         }
 
@@ -43,8 +44,8 @@ final class RoleIndex extends Component
     {
         $roles = Role::query()
             ->when($this->search, function ($query) {
-                $query->where('name', 'like', '%' . $this->search . '%')
-                    ->orWhere('slug', 'like', '%' . $this->search . '%');
+                $query->where('name', 'like', '%'.$this->search.'%')
+                    ->orWhere('slug', 'like', '%'.$this->search.'%');
             })
             ->orderBy($this->sortColumn, $this->sortDirection)
             ->paginate($this->perPage);

@@ -17,25 +17,31 @@ use Livewire\Component;
 final class ProductForm extends Component
 {
     public ?Product $product = null;
+
     public bool $isEdit = false;
 
     public string $name = '';
+
     public ?string $description = null;
+
     public ?string $brand = null;
+
     public ?int $category_id = null;
+
     public ?int $base_unit_id = null;
 
     // Temporary storage for product_units (array of ['unit_id' => x, 'conversion_factor' => y])
     public array $product_units = [];
-    
+
     // Simplification for the MVP MVP constraint: Variant generation implicit or single variant UI.
     public ?string $sku = null;
+
     public ?string $barcode = null;
 
     public function mount(?int $id = null): void
     {
         if ($id !== null) {
-            if (!auth()->user()?->hasPermissionTo('catalog.products.edit')) {
+            if (! auth()->user()?->hasPermissionTo('catalog.products.edit')) {
                 abort(403);
             }
             $this->product = Product::with(['productUnits', 'variants'])->findOrFail($id);
@@ -52,8 +58,8 @@ final class ProductForm extends Component
                     'conversion_factor' => $pu->conversion_factor,
                 ];
             }
-            
-            // For editing, we just map the first variant if the MVP focuses on basic CRUD 
+
+            // For editing, we just map the first variant if the MVP focuses on basic CRUD
             // (A more advanced Variant manager could be a separate component)
             if ($variant = $this->product->variants->first()) {
                 $this->sku = $variant->sku;
@@ -61,7 +67,7 @@ final class ProductForm extends Component
             }
 
         } else {
-            if (!auth()->user()?->hasPermissionTo('catalog.products.create')) {
+            if (! auth()->user()?->hasPermissionTo('catalog.products.create')) {
                 abort(403);
             }
             $this->product_units = [];
@@ -102,7 +108,7 @@ final class ProductForm extends Component
         $this->validate();
 
         $variantsArray = [];
-        if (!empty($this->sku) || !empty($this->barcode)) {
+        if (! empty($this->sku) || ! empty($this->barcode)) {
             $variantsArray[] = [
                 'sku' => $this->sku,
                 'barcode' => $this->barcode,
@@ -122,7 +128,7 @@ final class ProductForm extends Component
 
         if ($this->isEdit && $this->product) {
             $update->execute($this->product, $dto);
-            
+
             // Sync the primary variant
             $variant = $this->product->variants()->first();
             if ($variant) {

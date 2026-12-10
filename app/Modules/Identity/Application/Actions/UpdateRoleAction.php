@@ -15,7 +15,7 @@ final class UpdateRoleAction
             'name' => $data->name,
         ];
 
-        if (!$role->is_system) {
+        if (! $role->is_system) {
             $updateData['slug'] = $data->slug;
         }
 

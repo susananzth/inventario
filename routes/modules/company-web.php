@@ -14,7 +14,7 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/company/branches', BranchIndex::class)->name('company.branches');
     Route::get('/company/branches/create', BranchForm::class)->name('company.branches.create');
     Route::get('/company/branches/{id}/edit', BranchForm::class)->name('company.branches.edit');
-    
+
     // Asignación - Normalmente esto viviría en el listado de usuarios, pero lo agrupamos aquí según el requerimiento.
     Route::get('/company/users/{userId}/branches', BranchAssignUsers::class)->name('company.users.branches.assign');
 });

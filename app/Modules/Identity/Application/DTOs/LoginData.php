@@ -13,7 +13,7 @@ final class LoginData
     ) {}
 
     /**
-     * @param array{email: string, password: string, remember?: bool} $data
+     * @param  array{email: string, password: string, remember?: bool}  $data
      */
     public static function fromArray(array $data): self
     {

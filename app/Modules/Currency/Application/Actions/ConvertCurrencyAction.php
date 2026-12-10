@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Currency\Application\Actions;
 
-use App\Modules\Currency\Domain\Models\Currency;
 use App\Modules\Currency\Domain\Models\ExchangeRate;
 use App\Shared\Domain\ValueObjects\Money;
 use InvalidArgumentException;
@@ -16,7 +15,7 @@ final class ConvertCurrencyAction
         if ($fromCurrencyCode === $toCurrencyCode) {
             return [
                 'amount' => Money::fromFloat($amountValue, $toCurrencyCode),
-                'rate' => 1.0
+                'rate' => 1.0,
             ];
         }
 
@@ -27,7 +26,7 @@ final class ConvertCurrencyAction
             ->first();
 
         // Si no hay tasa directa, buscamos la inversa
-        if (!$rateRecord) {
+        if (! $rateRecord) {
             $inverseRate = ExchangeRate::where('from_currency', $toCurrencyCode)
                 ->where('to_currency', $fromCurrencyCode)
                 ->where('effective_date', '<=', now())
@@ -41,16 +40,16 @@ final class ConvertCurrencyAction
             }
         }
 
-        if (!$rateRecord) {
+        if (! $rateRecord) {
             throw new InvalidArgumentException("No hay tipo de cambio configurable para $fromCurrencyCode a $toCurrencyCode");
         }
 
         $rate = (float) $rateRecord->rate;
         $convertedValue = $amountValue * $rate;
-        
+
         return [
             'amount' => Money::fromFloat($convertedValue, $toCurrencyCode),
-            'rate' => $rate
+            'rate' => $rate,
         ];
     }
 }

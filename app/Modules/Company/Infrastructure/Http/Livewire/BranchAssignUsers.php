@@ -14,11 +14,12 @@ use Livewire\Component;
 final class BranchAssignUsers extends Component
 {
     public User $user;
+
     public array $selectedBranchIds = [];
 
     public function mount(int $userId): void
     {
-        if (!auth()->user()?->hasPermissionTo('company.branches.assign')) {
+        if (! auth()->user()?->hasPermissionTo('company.branches.assign')) {
             abort(403, 'No tienes permiso para asignar sucursales a usuarios.');
         }
 
@@ -28,13 +29,14 @@ final class BranchAssignUsers extends Component
 
     public function save(AssignUserBranchesAction $action)
     {
-        if (!auth()->user()?->hasPermissionTo('company.branches.assign')) {
+        if (! auth()->user()?->hasPermissionTo('company.branches.assign')) {
             abort(403, 'No tienes permiso para asignar sucursales.');
         }
 
         $action->execute($this->user, array_map('intval', $this->selectedBranchIds));
 
         session()->flash('success', 'Sucursales asignadas al usuario con éxito.');
+
         return redirect()->route('identity.users'); // TODO: Or whichever user index route
     }
 

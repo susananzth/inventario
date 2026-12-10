@@ -6,6 +6,7 @@ namespace App\Modules\Accounting\Infrastructure\Http\Livewire;
 
 use App\Modules\Accounting\Domain\Models\Entry;
 use App\Shared\Infrastructure\Support\HasDatatable;
+use App\Shared\Infrastructure\Support\RequiresPermission;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -13,6 +14,7 @@ use Livewire\Component;
 final class SalesBookReport extends Component
 {
     use HasDatatable;
+    use RequiresPermission;
 
     public string $startDate = '';
 
@@ -20,6 +22,7 @@ final class SalesBookReport extends Component
 
     public function mount(): void
     {
+        $this->requirePermission('accounting.books.view');
         $this->startDate = now()->startOfMonth()->toDateString();
         $this->endDate = now()->endOfMonth()->toDateString();
         $this->sortColumn = 'entry_date';

@@ -17,14 +17,14 @@ final class ProductIndex extends Component
 
     public function mount(): void
     {
-        if (!auth()->user()?->hasPermissionTo('catalog.products.view')) {
+        if (! auth()->user()?->hasPermissionTo('catalog.products.view')) {
             abort(403);
         }
     }
 
     public function deleteProduct(int $id, DeleteProductAction $action): void
     {
-        if (!auth()->user()?->hasPermissionTo('catalog.products.delete')) {
+        if (! auth()->user()?->hasPermissionTo('catalog.products.delete')) {
             abort(403);
         }
 
@@ -38,8 +38,8 @@ final class ProductIndex extends Component
         $query = Product::query()->with(['category', 'baseUnit', 'variants']);
 
         if ($this->search) {
-            $query->where('name', 'like', '%' . $this->search . '%')
-                  ->orWhere('brand', 'like', '%' . $this->search . '%');
+            $query->where('name', 'like', '%'.$this->search.'%')
+                ->orWhere('brand', 'like', '%'.$this->search.'%');
         }
 
         $query->orderBy($this->sortColumn ?? 'name', $this->sortDirection);

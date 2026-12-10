@@ -61,10 +61,10 @@ return new class extends Migration
         Schema::table('sale_items', function (Blueprint $table) {
             $table->foreignId('combo_id')->nullable()->after('sale_id')->constrained('combos');
             // Make variant_id nullable since sale_item can be combo
-            // However, SQLite drop foreign key / alter column is limited. 
+            // However, SQLite drop foreign key / alter column is limited.
             // Better to recreate the constraints or drop/add column IF it wasn't SQLite, but in Laravel 11/Schema it handles it mostly.
         });
-        
+
         // Since Laravel >= 10 handles change() via Doctrine DBAL well or natively SQLite:
         Schema::table('sale_items', function (Blueprint $table) {
             $table->foreignId('variant_id')->nullable()->change();

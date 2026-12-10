@@ -6,6 +6,7 @@ namespace App\Modules\Accounting\Infrastructure\Http\Livewire;
 
 use App\Modules\Accounting\Domain\Models\Account;
 use App\Shared\Infrastructure\Support\HasDatatable;
+use App\Shared\Infrastructure\Support\RequiresPermission;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -13,16 +14,19 @@ use Livewire\Component;
 final class AccountsIndex extends Component
 {
     use HasDatatable;
+    use RequiresPermission;
 
     protected $listeners = ['accountCreated' => '$refresh'];
 
     public function mount(): void
     {
+        $this->requirePermission('accounting.accounts.manage');
         $this->sortColumn = 'code';
     }
 
     public function toggleActive(string $code): void
     {
+        $this->requirePermission('accounting.accounts.manage');
         $account = Account::findOrFail($code);
         $account->update(['is_active' => ! $account->is_active]);
         $this->resetPage();

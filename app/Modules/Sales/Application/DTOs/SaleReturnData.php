@@ -12,6 +12,5 @@ final class SaleReturnData
         public readonly int $user_id,
         public readonly string $reason,
         public readonly array $items,
-    ) {
-    }
+    ) {}
 }

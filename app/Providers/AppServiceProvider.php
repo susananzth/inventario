@@ -2,6 +2,11 @@
 
 namespace App\Providers;
 
+use App\Modules\Inventory\Application\Listeners\DecrementStockFromSaleListener;
+use App\Modules\Inventory\Application\Listeners\IncrementStockFromReturnListener;
+use App\Modules\Sales\Domain\Events\SaleCreated;
+use App\Modules\Sales\Domain\Events\SaleReturned;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,13 +24,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        \Illuminate\Support\Facades\Event::listen(
-            \App\Modules\Sales\Domain\Events\SaleCreated::class,
-            \App\Modules\Inventory\Application\Listeners\DecrementStockFromSaleListener::class
+        Event::listen(
+            SaleCreated::class,
+            DecrementStockFromSaleListener::class
         );
-        \Illuminate\Support\Facades\Event::listen(
-            \App\Modules\Sales\Domain\Events\SaleReturned::class,
-            \App\Modules\Inventory\Application\Listeners\IncrementStockFromReturnListener::class
+        Event::listen(
+            SaleReturned::class,
+            IncrementStockFromReturnListener::class
         );
     }
 }

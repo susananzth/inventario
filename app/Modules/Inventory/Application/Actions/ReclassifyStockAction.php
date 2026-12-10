@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Inventory\Application\Actions;
 
 use App\Modules\Inventory\Application\DTOs\MovementData;
+use App\Shared\Domain\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -13,14 +14,13 @@ final class ReclassifyStockAction
     public function __construct(
         private RegisterMovementAction $registerMovementAction,
         private GetStockAction $getStockAction
-    ) {
-    }
+    ) {}
 
     public function execute(int $branchId, int $variantId, float $quantity, string $newCondition, int $userId): void
     {
-        if (!in_array($newCondition, ['disponible', 'danado'])) {
+        if (! in_array($newCondition, ['disponible', 'danado'])) {
             throw ValidationException::withMessages([
-                'newCondition' => 'Solo se puede reclasificar hacia disponible o dañado.'
+                'newCondition' => 'Solo se puede reclasificar hacia disponible o dañado.',
             ]);
         }
 
@@ -33,7 +33,7 @@ final class ReclassifyStockAction
 
         if (round($quantity, 4) > round($availableInEvaluation, 4)) {
             throw ValidationException::withMessages([
-                'quantity' => 'La cantidad a reclasificar excede el stock en evaluación.'
+                'quantity' => 'La cantidad a reclasificar excede el stock en evaluación.',
             ]);
         }
 
@@ -46,7 +46,7 @@ final class ReclassifyStockAction
                 user_id: $userId,
                 type: 'out',
                 quantity: $quantity,
-                cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0.0),
+                cost: Money::fromFloat(0.0),
                 status: 'en_evaluacion',
                 reason: 'Salida por Reclasificación (Fin de evaluación)',
                 reference: null
@@ -60,7 +60,7 @@ final class ReclassifyStockAction
                 user_id: $userId,
                 type: 'in',
                 quantity: $quantity,
-                cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0.0),
+                cost: Money::fromFloat(0.0),
                 status: $newCondition,
                 reason: 'Entrada por Reclasificación',
                 reference: null
