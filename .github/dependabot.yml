@@ -22,3 +22,7 @@ updates:
     directory: /docker
     schedule:
       interval: weekly
+    ignore:
+      # Solo Node LTS (pares); las impares dejan de recibir parches a los meses.
+      - dependency-name: node
+        versions: ['25.x', '27.x', '29.x']
