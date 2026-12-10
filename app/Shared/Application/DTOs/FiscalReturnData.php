@@ -23,5 +23,7 @@ final readonly class FiscalReturnData
         /** Con esta devolución ya no queda nada por devolver de la venta. */
         public bool $completesSale,
         public array $lines,
+        /** Lo que se reembolsó al cliente: es el total de la nota de crédito. */
+        public ?int $refundAmount = null,
     ) {}
 }

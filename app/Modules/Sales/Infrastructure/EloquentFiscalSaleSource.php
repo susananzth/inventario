@@ -81,6 +81,7 @@ final readonly class EloquentFiscalSaleSource implements FiscalSaleSource
             reason: (string) $return->reason,
             completesSale: round($returned, 4) >= round($sold, 4),
             lines: $this->lines($return->sale_id, $return->id),
+            refundAmount: $return->total_refunded?->amount,
         );
     }
 
