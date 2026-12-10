@@ -8,6 +8,7 @@ use App\Modules\Catalog\Application\Actions\CreateCategoryAction;
 use App\Modules\Catalog\Application\Actions\UpdateCategoryAction;
 use App\Modules\Catalog\Application\DTOs\CategoryData;
 use App\Modules\Catalog\Domain\Models\Category;
+use App\Shared\Infrastructure\Tenancy\TenantRule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -43,7 +44,7 @@ final class CategoryForm extends Component
     {
         return [
             'name' => ['required', 'string', 'max:255'],
-            'parent_id' => ['nullable', 'exists:categories,id'],
+            'parent_id' => ['nullable', TenantRule::exists('categories')],
         ];
     }
 

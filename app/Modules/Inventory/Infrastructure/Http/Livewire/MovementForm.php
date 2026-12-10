@@ -10,6 +10,7 @@ use App\Modules\Inventory\Application\Actions\RegisterMovementAction;
 use App\Modules\Inventory\Application\DTOs\MovementData;
 use App\Shared\Application\Contracts\CompanySettingsProvider;
 use App\Shared\Domain\ValueObjects\Money;
+use App\Shared\Infrastructure\Tenancy\TenantRule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -41,8 +42,8 @@ final class MovementForm extends Component
     {
         return [
             'type' => ['required', 'in:in,out'],
-            'branch_id' => ['required', 'exists:branches,id'],
-            'variant_id' => ['required', 'exists:variants,id'],
+            'branch_id' => ['required', TenantRule::exists('branches')],
+            'variant_id' => ['required', TenantRule::exists('variants')],
             'status' => ['required', 'in:disponible,danado,en_evaluacion'],
             'quantity' => ['required', 'numeric', 'min:0.0001'],
             'reason' => ['required', 'string', 'max:255'],

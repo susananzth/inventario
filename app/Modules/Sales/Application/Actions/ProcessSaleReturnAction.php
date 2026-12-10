@@ -7,7 +7,6 @@ namespace App\Modules\Sales\Application\Actions;
 use App\Modules\Sales\Application\DTOs\SaleReturnData;
 use App\Modules\Sales\Domain\Events\SaleReturned;
 use App\Modules\Sales\Domain\Models\Sale;
-use App\Modules\Sales\Domain\Models\SaleItem;
 use App\Modules\Sales\Domain\Models\SaleReturn;
 use App\Shared\Domain\ValueObjects\Money;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +33,8 @@ final class ProcessSaleReturnAction
             ]);
 
             foreach ($data->items as $returnItemData) {
-                $saleItem = SaleItem::findOrFail($returnItemData->sale_item_id);
+                // Solo ítems de esta venta: impide devolver ítems de otra venta (o de otra empresa).
+                $saleItem = $sale->items()->findOrFail($returnItemData->sale_item_id);
 
                 // Prevent returning more than bought
                 $previouslyReturned = $saleItem->sale->items()

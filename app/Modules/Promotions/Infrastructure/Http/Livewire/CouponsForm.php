@@ -7,6 +7,7 @@ namespace App\Modules\Promotions\Infrastructure\Http\Livewire;
 use App\Modules\Promotions\Domain\Models\Coupon;
 use App\Shared\Domain\ValueObjects\Money;
 use App\Shared\Infrastructure\Support\RequiresPermission;
+use App\Shared\Infrastructure\Tenancy\TenantRule;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -62,7 +63,7 @@ final class CouponsForm extends Component
     {
         $this->requirePermission('promotions.coupons.manage');
         $this->validate([
-            'code' => "required|string|uppercase|max:50|unique:coupons,code,{$this->editingId}",
+            'code' => ['required', 'string', 'uppercase', 'max:50', TenantRule::unique('coupons', 'code', $this->editingId)],
             'discountType' => 'required|in:fixed,percent',
             'discountValue' => 'required|numeric|min:0',
             'minCartAmount' => 'required|numeric|min:0',

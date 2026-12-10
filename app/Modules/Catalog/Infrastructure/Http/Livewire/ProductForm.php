@@ -10,6 +10,7 @@ use App\Modules\Catalog\Application\DTOs\ProductData;
 use App\Modules\Catalog\Domain\Models\Category;
 use App\Modules\Catalog\Domain\Models\Product;
 use App\Modules\Catalog\Domain\Models\Unit;
+use App\Shared\Infrastructure\Tenancy\TenantRule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -91,10 +92,10 @@ final class ProductForm extends Component
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'brand' => ['nullable', 'string', 'max:255'],
-            'category_id' => ['nullable', 'exists:categories,id'],
-            'base_unit_id' => ['required', 'exists:units,id'],
+            'category_id' => ['nullable', TenantRule::exists('categories')],
+            'base_unit_id' => ['required', TenantRule::exists('units')],
             'product_units' => ['array'],
-            'product_units.*.unit_id' => ['required', 'exists:units,id'],
+            'product_units.*.unit_id' => ['required', TenantRule::exists('units')],
             'product_units.*.conversion_factor' => ['required', 'numeric', 'min:0.0001'],
             'sku' => ['nullable', 'string', 'max:100'],
             'barcode' => ['nullable', 'string', 'max:100'],
