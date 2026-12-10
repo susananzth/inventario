@@ -10,9 +10,9 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
-        "greenter/data": "*",
-        "greenter/greenter": "*",
-        "greenter/ws": "*",
+        "greenter/data": "^5.0",
+        "greenter/greenter": "^5.0",
+        "greenter/ws": "^5.0",
         "laravel/framework": "^13.8",
         "laravel/tinker": "^3.0",
         "livewire/livewire": "^4.3"
