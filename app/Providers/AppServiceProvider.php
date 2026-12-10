@@ -7,6 +7,7 @@ use App\Modules\Company\Infrastructure\EloquentCompanyRegistrar;
 use App\Modules\Company\Infrastructure\EloquentCompanySettingsProvider;
 use App\Modules\Inventory\Application\Listeners\DecrementStockFromSaleListener;
 use App\Modules\Inventory\Application\Listeners\IncrementStockFromReturnListener;
+use App\Modules\Sales\Application\Listeners\RequestCreditNoteListener;
 use App\Modules\Sales\Application\Listeners\RequestFiscalDocumentListener;
 use App\Modules\Sales\Domain\Events\SaleCreated;
 use App\Modules\Sales\Domain\Events\SaleReturned;
@@ -62,6 +63,10 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(
             SaleReturned::class,
             IncrementStockFromReturnListener::class
+        );
+        Event::listen(
+            SaleReturned::class,
+            RequestCreditNoteListener::class
         );
     }
 }

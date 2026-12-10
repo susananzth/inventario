@@ -50,6 +50,7 @@
                             'pending' => ['Enviando', 'bg-warning-soft text-warning border-warning/20'],
                             'failed' => ['Sin enviar', 'bg-danger-soft text-danger border-danger/20'],
                             'rejected' => ['Rechazado', 'bg-danger-soft text-danger border-danger/20'],
+                            'voided' => ['Anulado', 'bg-surface-muted text-text-muted border-border'],
                             default => null,
                         };
                     @endphp
@@ -64,9 +65,9 @@
                                     <a href="{{ route('fiscal.sale-file', [$sale->id, 'xml']) }}" class="text-brand underline">XML</a>
                                     <a href="{{ route('fiscal.sale-file', [$sale->id, 'cdr']) }}" class="text-brand underline">CDR</a>
                                 </span>
-                            @elseif (in_array($sale->fiscal_status, ['failed', 'rejected'], true))
+                            @elseif (in_array($sale->fiscal_status, ['failed', 'rejected', 'voided'], true))
                                 <x-ui.button wire:click="retryFiscalEmission({{ $sale->id }})" variant="secondary" class="!px-2 !py-0.5 !text-xs">
-                                    {{ $sale->fiscal_status === 'rejected' ? 'Emitir de nuevo' : 'Reintentar' }}
+                                    {{ $sale->fiscal_status === 'failed' ? 'Reintentar' : 'Emitir de nuevo' }}
                                 </x-ui.button>
                             @endif
                         </div>

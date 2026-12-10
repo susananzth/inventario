@@ -20,10 +20,10 @@ final class SeriesAllocator
     /**
      * @return array{series: string, number: int}
      */
-    public function next(DocumentType $type, ?int $branchId): array
+    public function next(DocumentType $type, ?int $branchId, ?string $notePrefix = null): array
     {
-        return DB::transaction(function () use ($type, $branchId): array {
-            $series = $this->lockedSeries($type, $branchId);
+        return DB::transaction(function () use ($type, $branchId, $notePrefix): array {
+            $series = $this->lockedSeries($type, $branchId, $type->seriesPrefix($notePrefix));
             $series->last_number++;
             $series->save();
 
@@ -31,11 +31,12 @@ final class SeriesAllocator
         });
     }
 
-    /** La serie propia de la sucursal o, si no tiene, la de la empresa (se crea la primera vez). */
-    private function lockedSeries(DocumentType $type, ?int $branchId): FiscalSeries
+    /** La serie propia de la sucursal (con la letra que corresponde) o, si no tiene, la de la empresa (se crea la primera vez). */
+    private function lockedSeries(DocumentType $type, ?int $branchId, string $prefix): FiscalSeries
     {
         $query = fn () => FiscalSeries::query()
             ->where('document_type', $type->value)
+            ->where('series', 'like', $prefix.'%')
             ->where('is_active', true)
             ->where(fn ($q) => $q->where('branch_id', $branchId)->orWhereNull('branch_id'))
             ->orderByRaw('branch_id is null')
@@ -49,7 +50,7 @@ final class SeriesAllocator
         }
 
         try {
-            FiscalSeries::create(['document_type' => $type->value, 'series' => $type->defaultSeries()]);
+            FiscalSeries::create(['document_type' => $type->value, 'series' => $type->defaultSeries($prefix)]);
         } catch (UniqueConstraintViolationException) {
             // Otra caja la creó al mismo tiempo, o existe pero está desactivada.
         }

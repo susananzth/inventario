@@ -8,9 +8,16 @@ use App\Modules\Company\Domain\Models\Branch;
 use App\Modules\Company\Domain\Models\Company;
 use App\Modules\Fiscal\Application\Contracts\FiscalGateway;
 use App\Modules\Fiscal\Application\DTOs\FiscalCredentials;
+use App\Modules\Fiscal\Application\DTOs\FiscalParty;
+use App\Modules\Fiscal\Application\DTOs\FiscalPayload;
+use App\Modules\Fiscal\Application\DTOs\FiscalPayloadLine;
+use App\Modules\Fiscal\Application\DTOs\FiscalReference;
 use App\Modules\Fiscal\Application\DTOs\GatewayResult;
+use App\Modules\Fiscal\Application\DTOs\VoidingPayload;
 use App\Modules\Fiscal\Application\Jobs\SendFiscalDocumentJob;
+use App\Modules\Fiscal\Application\Jobs\SendVoidingJob;
 use App\Modules\Fiscal\Application\Services\AmountInWords;
+use App\Modules\Fiscal\Application\Services\FiscalDocumentService;
 use App\Modules\Fiscal\Application\Services\PayloadBuilder;
 use App\Modules\Fiscal\Application\Services\SeriesAllocator;
 use App\Modules\Fiscal\Domain\Enums\DocumentType;
@@ -18,18 +25,27 @@ use App\Modules\Fiscal\Domain\Enums\FiscalStatus;
 use App\Modules\Fiscal\Domain\Models\FiscalDocument;
 use App\Modules\Fiscal\Domain\Models\FiscalSeries;
 use App\Modules\Fiscal\Domain\Models\FiscalSetting;
+use App\Modules\Fiscal\Domain\Models\FiscalVoiding;
+use App\Modules\Fiscal\Infrastructure\Gateways\GatewayResolver;
 use App\Modules\Fiscal\Infrastructure\Gateways\GreenterFactory;
 use App\Modules\Fiscal\Infrastructure\Gateways\GreenterGateway;
+use App\Modules\Fiscal\Infrastructure\Gateways\NubefactGateway;
+use App\Modules\Fiscal\Infrastructure\Http\Livewire\FiscalDocumentsIndex;
 use App\Modules\Fiscal\Infrastructure\Http\Livewire\FiscalSettingsForm;
 use App\Modules\Identity\Domain\Models\User;
 use App\Modules\Promotions\Domain\Models\Coupon;
 use App\Modules\Promotions\Domain\Models\Promotion;
 use App\Modules\Sales\Application\Actions\OpenRegisterAction;
+use App\Modules\Sales\Application\Actions\ProcessSaleReturnAction;
+use App\Modules\Sales\Application\DTOs\SaleReturnData;
+use App\Modules\Sales\Application\DTOs\SaleReturnItemData;
 use App\Modules\Sales\Domain\Models\CashRegister;
 use App\Modules\Sales\Domain\Models\Sale;
+use App\Modules\Sales\Domain\Models\SaleReturn;
 use App\Modules\Sales\Infrastructure\Http\Livewire\PosTerminal;
 use App\Modules\Sales\Infrastructure\Http\Livewire\SalesHistory;
 use App\Shared\Application\Contracts\FiscalSaleSource;
+use App\Shared\Application\DTOs\FiscalReturnData;
 use App\Shared\Application\DTOs\FiscalSaleData;
 use App\Shared\Application\DTOs\FiscalSaleLine;
 use App\Shared\Domain\ValueObjects\CustomerDocument;
@@ -37,6 +53,8 @@ use App\Shared\Domain\ValueObjects\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
@@ -284,7 +302,7 @@ test('greenter arma y firma el XML del comprobante sin conectarse a SUNAT', func
 
     $gateway = new GreenterGateway;
     $see = GreenterFactory::create(new FiscalCredentials(false, '20000000001', null, null, null));
-    $xml = (string) $see->getXmlSigned($gateway->toInvoice($payload));
+    $xml = (string) $see->getXmlSigned($gateway->toDocument($payload));
 
     expect($xml)->toContain('<cbc:ID>F001-15</cbc:ID>')
         ->toContain('<cbc:IssueDate>2026-12-01</cbc:IssueDate>')
@@ -362,4 +380,240 @@ test('los datos de la venta para el comprobante salen con nombre y unidad del ca
         ->and($data->lines[0]->unitCode)->toBe('KGM')
         ->and($data->totalAmount)->toBe(1000)
         ->and($data->receiptType)->toBe('boleta');
+});
+
+// ---------------------------------------------------------------------------
+// Fase 14b: notas de crédito y débito, bajas y OSE
+// ---------------------------------------------------------------------------
+
+function returnItems(Sale $sale, float $quantity): SaleReturn
+{
+    return resolve(ProcessSaleReturnAction::class)->execute(
+        new SaleReturnData(
+            sale_id: $sale->id,
+            user_id: auth()->id(),
+            reason: 'Producto vencido',
+            items: [new SaleReturnItemData($sale->items()->value('id'), $quantity, 'danado')],
+        ),
+    );
+}
+
+test('una devolución de una venta con boleta emite su nota de crédito en serie B', function () {
+    $this->gateway->shouldReceive('send')->andReturn(GatewayResult::accepted());
+
+    $pos = Livewire::test(PosTerminal::class)
+        ->call('addToCart', 'variant', $this->variant->id)
+        ->call('addToCart', 'variant', $this->variant->id)
+        ->call('openPayment')
+        ->call('setReceiptType', 'boleta')
+        ->call('processSale')
+        ->assertHasNoErrors();
+    $sale = ($this->sales)()->sole();
+
+    returnItems($sale, 1);
+    returnItems($sale, 1);
+
+    $notes = FiscalDocument::query()->where('document_type', '07')->orderBy('id')->get();
+    $invoice = FiscalDocument::query()->where('document_type', '03')->sole();
+
+    expect($notes->map->fullNumber()->all())->toBe(['BC01-00000001', 'BC01-00000002'])
+        ->and($notes->pluck('note_reason_code')->all())->toBe(['07', '06'])
+        ->and($notes->every(fn ($n) => $n->reference_document_id === $invoice->id))->toBeTrue()
+        ->and($notes->pluck('total_amount')->all())->toBe([1000, 1000])
+        ->and($notes->first()->status)->toBe(FiscalStatus::Accepted)
+        // La venta sigue mostrando su boleta, no la nota.
+        ->and($sale->fresh()->fiscal_document_number)->toBe('B001-00000001');
+});
+
+test('lo devuelto vale lo que se pagó: la nota aplica el descuento de la venta', function () {
+    $sale = new FiscalSaleData(
+        saleId: 1, companyId: 1, branchId: 1, issuedAt: new DateTimeImmutable, currency: 'PEN',
+        receiptType: 'boleta', customerDocType: '-', customerDocNumber: '-', customerName: null, customerAddress: null,
+        netAmount: 720, taxAmount: 130, totalAmount: 850, taxRate: 0.18, onCredit: false, dueDate: null,
+        lines: [new FiscalSaleLine('A', 'Uno', 1, 333), new FiscalSaleLine('B', 'Dos', 3, 666)],
+    );
+    $return = new FiscalReturnData(1, 1, new DateTimeImmutable, 'Cambio', false, [new FiscalSaleLine('A', 'Uno', 1, 333)]);
+    $invoice = new FiscalDocument(['document_type' => DocumentType::Boleta, 'series' => 'B001', 'number' => 3]);
+    $note = new FiscalDocument([
+        'document_type' => DocumentType::CreditNote, 'series' => 'BC01', 'number' => 1, 'note_reason_code' => '07', 'note_reason' => 'Cambio',
+        'customer_doc_type' => '-', 'customer_doc_number' => '-', 'customer_name' => 'CLIENTES VARIOS',
+    ]);
+    $note->setRelation('reference', $invoice);
+
+    $payload = resolve(PayloadBuilder::class)->build($note, $sale, $this->settings, '20000000001', $return);
+
+    expect($payload->totalAmount)->toBe(283)
+        ->and($payload->reference->code())->toBe('B001-3')
+        ->and($payload->reference->reasonCode)->toBe('07')
+        ->and($payload->onCredit)->toBeFalse();
+});
+
+test('una devolución sin comprobante no emite nota y la nota espera a que su boleta sea aceptada', function () {
+    $this->gateway->shouldReceive('send')->never();
+    config(['queue.default' => 'null']);
+
+    ($this->sell)(null);
+    returnItems(($this->sales)()->sole(), 1);
+    expect(FiscalDocument::count())->toBe(0);
+
+    ($this->sell)('boleta');
+    returnItems(($this->sales)()->latest('id')->first(), 1);
+    $note = FiscalDocument::query()->where('document_type', '07')->sole();
+
+    $job = new SendFiscalDocumentJob($note->id, $note->company_id);
+    expect(fn () => app()->call($job->handle(...)))->toThrow(RuntimeException::class, 'espera');
+});
+
+test('la nota de débito de una factura sale en serie FD con el concepto escrito', function () {
+    $this->gateway->shouldReceive('send')->twice()->andReturn(GatewayResult::accepted());
+    ($this->sell)('factura', ['customerDocNumber' => '20000000001', 'customerName' => 'CLIENTE SAC']);
+    $invoice = FiscalDocument::query()->sole();
+
+    Livewire::test(FiscalDocumentsIndex::class)
+        ->call('open', $invoice->id, 'debit')
+        ->set('debitAmount', '0')->call('debit')->assertHasErrors('dialog')
+        ->set('debitDescription', 'Intereses por pago tardío')->set('debitAmount', '5.90')->call('debit')
+        ->assertHasNoErrors();
+
+    $note = FiscalDocument::query()->where('document_type', '08')->sole();
+    expect($note->fullNumber())->toBe('FD01-00000001')
+        ->and($note->total_amount)->toBe(590)
+        ->and($note->taxed_amount + $note->tax_amount)->toBe(590)
+        ->and($note->manual_lines[0]['description'])->toBe('Intereses por pago tardío');
+});
+
+test('la baja de una factura va por comunicación de baja, espera el ticket y deja emitir otra', function () {
+    $this->gateway->shouldReceive('send')->andReturn(GatewayResult::accepted());
+    $this->gateway->shouldReceive('void')->once()->andReturn(new GatewayResult(FiscalStatus::Pending, ticket: '1702000000001'));
+    ($this->sell)('factura', ['customerDocNumber' => '20000000001', 'customerName' => 'CLIENTE SAC']);
+    $invoice = FiscalDocument::query()->sole();
+
+    Livewire::test(FiscalDocumentsIndex::class)
+        ->call('open', $invoice->id, 'void')
+        ->set('voidReason', 'Error en la razón social')->call('void')
+        ->assertHasNoErrors();
+
+    $voiding = FiscalVoiding::query()->sole();
+    expect($voiding->identifier())->toBe('RA-'.now('America/Lima')->format('Ymd').'-1')
+        ->and($voiding->ticket)->toBe('1702000000001')
+        ->and($voiding->status)->toBe(FiscalStatus::Pending)
+        ->and($invoice->fresh()->status)->toBe(FiscalStatus::Accepted);
+
+    $this->gateway->shouldReceive('voidStatus')->once()->with(Mockery::any(), '1702000000001', Mockery::any())
+        ->andReturn(new GatewayResult(FiscalStatus::Accepted, '0', 'La Comunicación de baja ha sido aceptada'));
+    app()->call((new SendVoidingJob($voiding->id, $voiding->company_id))->handle(...));
+
+    $sale = ($this->sales)()->sole();
+    expect($invoice->fresh()->status)->toBe(FiscalStatus::Voided)
+        ->and($voiding->fresh()->status)->toBe(FiscalStatus::Accepted)
+        ->and($sale->fiscal_status)->toBe('voided');
+
+    Livewire::test(SalesHistory::class)->call('retryFiscalEmission', $sale->id);
+    expect(FiscalDocument::query()->latest('id')->first()->fullNumber())->toBe('F001-00000002');
+});
+
+test('la baja de una boleta va por resumen diario y respeta el plazo y las notas vigentes', function () {
+    $this->gateway->shouldReceive('send')->andReturn(GatewayResult::accepted());
+    $this->gateway->shouldReceive('void')->andReturn(new GatewayResult(FiscalStatus::Pending, ticket: 'T1'));
+    $service = resolve(FiscalDocumentService::class);
+
+    ($this->sell)('boleta');
+    $boleta = FiscalDocument::query()->sole();
+    expect($service->void($boleta, 'Cliente equivocado')->type)->toBe('RC');
+
+    ($this->sell)('boleta');
+    $old = FiscalDocument::query()->latest('id')->first();
+    $old->update(['issued_at' => now()->subDays(8)]);
+    expect(fn () => $service->void($old, 'Tarde'))->toThrow(ValidationException::class);
+
+    $old->update(['issued_at' => now()]);
+    returnItems(($this->sales)()->latest('id')->first(), 1);
+    expect(fn () => $service->void($old->fresh(), 'Con nota'))->toThrow(ValidationException::class);
+});
+
+test('greenter arma notas, comunicaciones de baja y resúmenes firmados sin conectarse', function () {
+    $gateway = new GreenterGateway;
+    $see = GreenterFactory::create(new FiscalCredentials(false, '20000000001', null, null, null));
+    $emitter = resolve(PayloadBuilder::class)->emitter($this->settings, '20000000001');
+
+    $note = new FiscalPayload(
+        documentType: DocumentType::CreditNote, series: 'FC01', number: 4, issuedAt: new DateTimeImmutable, currency: 'PEN',
+        emitter: $emitter, customer: new FiscalParty('6', '20100070970', 'CLIENTE SAC'),
+        lines: [new FiscalPayloadLine('A', 'Arroz', 'NIU', 1, 8.4745762712, 10, 847, 153, 18)],
+        taxedAmount: 847, taxAmount: 153, totalAmount: 1000, amountInWords: 'SON DIEZ CON 00/100 SOLES',
+        reference: new FiscalReference(DocumentType::Factura, 'F001', 15, '07', 'Devolución por ítem'),
+    );
+    $xml = (string) $see->getXmlSigned($gateway->toDocument($note));
+    expect($xml)->toContain('<cbc:ID>FC01-4</cbc:ID>')->toContain('F001-15')->toContain('<cbc:ResponseCode>07</cbc:ResponseCode>');
+
+    $voiding = fn (string $type, string $series) => new VoidingPayload(
+        type: $type, issuedOn: new DateTimeImmutable('2026-12-10'), sequence: 2, reason: 'Error', emitter: $emitter,
+        documentType: $series === 'F001' ? DocumentType::Factura : DocumentType::Boleta, series: $series, number: 15,
+        documentIssuedAt: new DateTimeImmutable('2026-12-09 15:00:00 UTC'), currency: 'PEN', customerDocType: '1', customerDocNumber: '12345678',
+        taxedAmount: 847, taxAmount: 153, totalAmount: 1000,
+    );
+    expect((string) $see->getXmlSigned($gateway->toVoiding($voiding('RA', 'F001'))))->toContain('RA-20261210-2')->toContain('<sac:DocumentSerialID>F001</sac:DocumentSerialID>');
+    expect((string) $see->getXmlSigned($gateway->toVoiding($voiding('RC', 'B001'))))->toContain('RC-20261210-002')->toContain('B001-15')->toContain('<cbc:ConditionCode>3</cbc:ConditionCode>');
+});
+
+test('nubefact recibe el comprobante en su formato y devuelve los enlaces', function () {
+    Http::fake([
+        'nubefact.test/*' => Http::sequence()
+            ->push(['errors' => 'Este documento ya existe', 'codigo' => 23], 400)
+            ->push(['aceptada_por_sunat' => true, 'sunat_description' => 'La Factura numero F001-7, ha sido aceptada', 'sunat_responsecode' => '0',
+                'enlace_del_pdf' => 'https://nubefact.test/f.pdf', 'enlace_del_xml' => 'https://nubefact.test/f.xml', 'enlace_del_cdr' => 'https://nubefact.test/f.cdr', 'codigo_hash' => 'h1'])
+            ->push('caído', 503),
+    ]);
+    $credentials = new FiscalCredentials(false, '20000000001', null, null, null, 'https://nubefact.test/api/v1/abc', 'tok');
+    $sale = new FiscalSaleData(
+        saleId: 1, companyId: 1, branchId: 1, issuedAt: new DateTimeImmutable('2026-12-01 15:00:00 UTC'), currency: 'PEN',
+        receiptType: 'factura', customerDocType: '6', customerDocNumber: '20100070970', customerName: 'CLIENTE SAC', customerAddress: 'Jr. Uno 1',
+        netAmount: 1695, taxAmount: 305, totalAmount: 2000, taxRate: 0.18, onCredit: false, dueDate: null,
+        lines: [new FiscalSaleLine('ARROZ', 'Arroz', 2, 2000, 'KGM')],
+    );
+    $document = new FiscalDocument(['document_type' => DocumentType::Factura, 'series' => 'F001', 'number' => 7,
+        'customer_doc_type' => '6', 'customer_doc_number' => '20100070970', 'customer_name' => 'CLIENTE SAC']);
+    $payload = resolve(PayloadBuilder::class)->build($document, $sale, $this->settings, '20000000001');
+    $gateway = new NubefactGateway;
+
+    $result = $gateway->send($payload, $credentials);
+
+    expect($result->status)->toBe(FiscalStatus::Accepted)
+        ->and($result->links['cdr'])->toBe('https://nubefact.test/f.cdr')
+        ->and($result->hash)->toBe('h1')
+        ->and($gateway->send($payload, $credentials)->retryable)->toBeTrue();
+
+    Http::assertSent(fn ($request) => $request['operacion'] === 'generar_comprobante'
+        && $request->hasHeader('Authorization', 'Token token="tok"')
+        && $request['tipo_de_comprobante'] === 1 && $request['numero'] === 7 && $request['total'] === 20.0
+        && $request['fecha_de_emision'] === '01-12-2026' && $request['items'][0]['unidad_de_medida'] === 'KGM');
+    Http::assertSent(fn ($request) => $request['operacion'] === 'consultar_comprobante');
+});
+
+test('la empresa que usa nubefact emite por el OSE y su token se guarda cifrado', function () {
+    Livewire::test(FiscalSettingsForm::class)->set('provider', 'nubefact')->set('enabled', true)->call('save')->assertHasErrors('provider');
+    Livewire::test(FiscalSettingsForm::class)->set('provider', 'nubefact')->set('enabled', true)
+        ->set('ose_url', 'https://nubefact.test/api/v1/abc')->set('ose_token', 'secreto-ose')->call('save')->assertHasNoErrors();
+
+    expect(DB::table('fiscal_settings')->value('ose_token'))->not->toContain('secreto-ose');
+
+    // Sin el doble de pruebas: el selector real elige Nubefact.
+    $this->app->forgetInstance(FiscalGateway::class);
+    $this->app->bind(FiscalGateway::class, GatewayResolver::class);
+    Http::fake(['nubefact.test/*' => Http::response([
+        'aceptada_por_sunat' => true, 'sunat_responsecode' => '0', 'sunat_description' => 'Aceptada', 'enlace_del_xml' => 'https://nubefact.test/b.xml',
+    ])]);
+
+    ($this->sell)('boleta');
+    $document = FiscalDocument::query()->sole();
+
+    expect($document->status)->toBe(FiscalStatus::Accepted)
+        ->and($document->links['xml'])->toBe('https://nubefact.test/b.xml');
+    $this->get(route('fiscal.document-file', [$document->id, 'xml']))->assertRedirect('https://nubefact.test/b.xml');
+});
+
+test('el listado de comprobantes exige su permiso', function () {
+    $this->actingAs(User::factory()->create(['role_id' => null]));
+
+    Livewire::test(FiscalDocumentsIndex::class)->assertForbidden();
 });

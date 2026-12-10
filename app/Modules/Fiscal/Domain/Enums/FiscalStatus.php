@@ -16,6 +16,8 @@ enum FiscalStatus: string
     case Rejected = 'rejected';
     /** No se pudo enviar tras los reintentos: se reenvía con el mismo número. */
     case Failed = 'failed';
+    /** Dado de baja ante SUNAT: ya no tiene efecto tributario. */
+    case Voided = 'voided';
 
     public function label(): string
     {
@@ -25,6 +27,7 @@ enum FiscalStatus: string
             self::Observed => 'Aceptado con observaciones',
             self::Rejected => 'Rechazado',
             self::Failed => 'Sin enviar',
+            self::Voided => 'Anulado',
         };
     }
 

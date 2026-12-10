@@ -22,23 +22,29 @@ enum DocumentType: string
         };
     }
 
-    /** Serie que se crea sola la primera vez (F001, B001…). */
-    public function defaultSeries(): string
+    /** Serie que se crea sola la primera vez: F001, B001, FC01, BC01, FD01, BD01. */
+    public function defaultSeries(string $prefix = 'F'): string
     {
         return match ($this) {
             self::Factura => 'F001',
             self::Boleta => 'B001',
-            self::CreditNote => 'FC01',
-            self::DebitNote => 'FD01',
+            self::CreditNote => $prefix.'C01',
+            self::DebitNote => $prefix.'D01',
         };
     }
 
-    /** Las series de facturas empiezan con F y las de boletas con B. */
-    public function seriesPrefix(): string
+    /** Primera letra de la serie: F para facturas, B para boletas; las notas siguen a su comprobante. */
+    public function seriesPrefix(?string $notePrefix = null): string
     {
         return match ($this) {
-            self::Factura, self::CreditNote, self::DebitNote => 'F',
+            self::Factura => 'F',
             self::Boleta => 'B',
+            self::CreditNote, self::DebitNote => $notePrefix ?? 'F',
         };
+    }
+
+    public function isNote(): bool
+    {
+        return $this === self::CreditNote || $this === self::DebitNote;
     }
 }

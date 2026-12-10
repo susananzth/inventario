@@ -65,16 +65,30 @@ final class SendFiscalDocumentJob implements ShouldQueue
                 return;
             }
 
-            $result = $gateway->send(
-                $builder->build($document, $sale, $settings, $ruc),
-                new FiscalCredentials(
-                    production: $settings->isProduction(),
-                    ruc: $ruc,
-                    solUser: $settings->sol_user,
-                    solPassword: $settings->sol_password,
-                    certificate: $settings->certificate,
-                ),
-            );
+            if ($document->document_type->isNote()) {
+                $reference = $document->reference;
+
+                if ($reference?->status === FiscalStatus::Pending) {
+                    throw new RuntimeException('La nota espera a que SUNAT acepte '.$reference->fullNumber().'.');
+                }
+
+                if ($reference === null || ! $reference->status->isValid()) {
+                    $this->markFailed($document, $sales, 'El comprobante que modifica la nota no está aceptado por SUNAT.');
+
+                    return;
+                }
+            }
+
+            $return = $document->sale_return_id !== null ? $sales->findReturn($document->sale_return_id) : null;
+            $payload = $builder->build($document, $sale, $settings, $ruc, $return);
+
+            $document->update([
+                'total_amount' => $payload->totalAmount,
+                'taxed_amount' => $payload->taxedAmount,
+                'tax_amount' => $payload->taxAmount,
+            ]);
+
+            $result = $gateway->send($payload, FiscalCredentials::fromSettings($settings, $ruc));
 
             $this->store($document, $result, $sales);
 
@@ -102,6 +116,7 @@ final class SendFiscalDocumentJob implements ShouldQueue
             'response_code' => $result->code,
             'response_description' => $result->description !== null ? mb_substr($result->description, 0, 2000) : null,
             'xml' => $result->xml ?? $document->xml,
+            'links' => $result->links ?: $document->links,
             'hash' => $result->hash ?? $document->hash,
         ]);
 
@@ -116,7 +131,7 @@ final class SendFiscalDocumentJob implements ShouldQueue
 
         $document->save();
 
-        if ($document->sale_id !== null && ! $result->retryable) {
+        if ($document->sale_id !== null && ! $document->document_type->isNote() && ! $result->retryable) {
             $sales->recordFiscalStatus(
                 $document->sale_id,
                 $document->status->value,
@@ -131,7 +146,7 @@ final class SendFiscalDocumentJob implements ShouldQueue
     {
         $document->update(['status' => FiscalStatus::Failed, 'response_description' => mb_substr($reason, 0, 2000)]);
 
-        if ($document->sale_id !== null) {
+        if ($document->sale_id !== null && ! $document->document_type->isNote()) {
             $sales->recordFiscalStatus($document->sale_id, FiscalStatus::Failed->value, $document->document_type->value, $document->fullNumber(), $reason);
         }
     }
@@ -140,6 +155,10 @@ final class SendFiscalDocumentJob implements ShouldQueue
     {
         if ($ruc === '' || blank($settings->legal_name)) {
             return 'Faltan el RUC o la razón social del negocio en la configuración de facturación.';
+        }
+
+        if ($settings->usesOse()) {
+            return blank($settings->ose_url) || blank($settings->ose_token) ? 'Faltan la ruta y el token del OSE en la configuración de facturación.' : null;
         }
 
         if ($settings->isProduction() && (blank($settings->sol_user) || blank($settings->sol_password) || blank($settings->certificate))) {

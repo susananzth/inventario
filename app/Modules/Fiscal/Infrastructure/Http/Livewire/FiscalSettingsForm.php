@@ -33,6 +33,13 @@ final class FiscalSettingsForm extends Component
 
     public string $environment = FiscalSetting::ENV_BETA;
 
+    public string $provider = FiscalSetting::PROVIDER_SUNAT_DIRECT;
+
+    public string $ose_url = '';
+
+    /** Vacío = no cambiar el token guardado. */
+    public string $ose_token = '';
+
     public string $legal_name = '';
 
     public string $trade_name = '';
@@ -65,6 +72,8 @@ final class FiscalSettingsForm extends Component
 
         $settings = FiscalSetting::current();
         $this->environment = $settings->environment;
+        $this->provider = $settings->provider;
+        $this->ose_url = (string) $settings->ose_url;
         $this->fill(array_map(fn ($v) => $v ?? '', $settings->only([
             'legal_name', 'trade_name', 'address', 'ubigeo', 'department', 'province', 'district', 'sol_user',
         ])));
@@ -79,6 +88,9 @@ final class FiscalSettingsForm extends Component
         $this->validate([
             'enabled' => ['boolean'],
             'environment' => ['required', 'in:beta,production'],
+            'provider' => ['required', 'in:sunat_direct,nubefact'],
+            'ose_url' => ['nullable', 'url:https', 'max:255'],
+            'ose_token' => ['nullable', 'string', 'max:255'],
             'legal_name' => ['required_if:enabled,true', 'nullable', 'string', 'max:255'],
             'trade_name' => ['nullable', 'string', 'max:255'],
             'address' => ['required_if:enabled,true', 'nullable', 'string', 'max:255'],
@@ -99,6 +111,8 @@ final class FiscalSettingsForm extends Component
         $settings->fill([
             'enabled' => $this->enabled,
             'environment' => $this->environment,
+            'provider' => $this->provider,
+            'ose_url' => $this->clean($this->ose_url),
             'legal_name' => $this->clean($this->legal_name),
             'trade_name' => $this->clean($this->trade_name),
             'address' => $this->clean($this->address),
@@ -108,6 +122,10 @@ final class FiscalSettingsForm extends Component
             'district' => $this->clean($this->district),
             'sol_user' => $this->clean($this->sol_user),
         ]);
+
+        if ($this->ose_token !== '') {
+            $settings->ose_token = $this->ose_token;
+        }
 
         if ($this->sol_password !== '') {
             $settings->sol_password = $this->sol_password;
@@ -121,7 +139,7 @@ final class FiscalSettingsForm extends Component
         $settings->save();
         $this->saveSeries();
 
-        $this->reset('sol_password', 'certificateFile', 'certificatePassword');
+        $this->reset('sol_password', 'ose_token', 'certificateFile', 'certificatePassword');
         session()->flash('success', 'Configuración de facturación guardada.');
     }
 
@@ -131,6 +149,7 @@ final class FiscalSettingsForm extends Component
 
         return view('livewire.fiscal.settings', [
             'hasPassword' => filled($settings->sol_password),
+            'hasOseToken' => filled($settings->ose_token),
             'certificateExpiresAt' => $settings->certificate_expires_at,
             'ruc' => resolve(CompanySettingsProvider::class)->current()->fiscalNumber,
             'seriesRows' => $this->seriesList(),
@@ -166,6 +185,14 @@ final class FiscalSettingsForm extends Component
             throw ValidationException::withMessages(['enabled' => 'Primero escribe un RUC válido en la configuración del negocio.']);
         }
 
+        if ($settings->usesOse()) {
+            if (blank($settings->ose_url) || blank($settings->ose_token)) {
+                throw ValidationException::withMessages(['provider' => 'Para emitir con Nubefact escribe la ruta y el token de tu cuenta.']);
+            }
+
+            return;
+        }
+
         if ($settings->isProduction() && (blank($settings->sol_user) || blank($settings->sol_password) || blank($settings->certificate))) {
             throw ValidationException::withMessages(['environment' => 'Para producción carga el usuario SOL, la clave SOL y el certificado digital.']);
         }
@@ -184,7 +211,7 @@ final class FiscalSettingsForm extends Component
                 continue;
             }
 
-            $prefix = DocumentType::from($row->document_type)->seriesPrefix();
+            $prefix = DocumentType::from($row->document_type)->seriesPrefix($row->series[0]);
             if (preg_match('/^'.$prefix.'[A-Z0-9]{3}$/', $value) !== 1) {
                 throw ValidationException::withMessages(["series.{$id}" => "La serie empieza con {$prefix} y tiene 4 caracteres (por ejemplo {$prefix}001)."]);
             }

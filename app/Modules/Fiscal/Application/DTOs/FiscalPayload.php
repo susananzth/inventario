@@ -31,6 +31,8 @@ final readonly class FiscalPayload
         public string $amountInWords,
         public bool $onCredit = false,
         public ?DateTimeImmutable $dueDate = null,
+        /** Comprobante que modifica una nota de crédito o débito. */
+        public ?FiscalReference $reference = null,
     ) {}
 
     public function correlative(): string

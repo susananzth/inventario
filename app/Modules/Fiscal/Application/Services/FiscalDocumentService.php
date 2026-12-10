@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Modules\Fiscal\Application\Services;
 
 use App\Modules\Fiscal\Application\Jobs\SendFiscalDocumentJob;
+use App\Modules\Fiscal\Application\Jobs\SendVoidingJob;
+use App\Modules\Fiscal\Domain\Enums\CreditNoteReason;
+use App\Modules\Fiscal\Domain\Enums\DebitNoteReason;
 use App\Modules\Fiscal\Domain\Enums\DocumentType;
 use App\Modules\Fiscal\Domain\Enums\FiscalStatus;
 use App\Modules\Fiscal\Domain\Models\FiscalDocument;
 use App\Modules\Fiscal\Domain\Models\FiscalSetting;
+use App\Modules\Fiscal\Domain\Models\FiscalVoiding;
 use App\Shared\Application\Contracts\FiscalDocumentIssuer;
 use App\Shared\Application\Contracts\FiscalSaleSource;
 use App\Shared\Application\DTOs\FiscalSaleData;
@@ -41,7 +45,7 @@ final readonly class FiscalDocumentService implements FiscalDocumentIssuer
         }
 
         $current = $this->latestFor($saleId);
-        if ($current !== null && $current->status !== FiscalStatus::Rejected) {
+        if ($current !== null && ! in_array($current->status, [FiscalStatus::Rejected, FiscalStatus::Voided], true)) {
             return;
         }
 
@@ -75,7 +79,7 @@ final readonly class FiscalDocumentService implements FiscalDocumentIssuer
     {
         $document = $this->latestFor($saleId);
 
-        if ($document === null || $document->status === FiscalStatus::Rejected) {
+        if ($document === null || in_array($document->status, [FiscalStatus::Rejected, FiscalStatus::Voided], true)) {
             $this->issueForSale($saleId);
 
             return;
@@ -90,9 +94,147 @@ final readonly class FiscalDocumentService implements FiscalDocumentIssuer
         dispatch(new SendFiscalDocumentJob($document->id, $document->company_id));
     }
 
+    public function issueCreditNoteForReturn(int $returnId): void
+    {
+        $return = $this->sales->findReturn($returnId);
+        $invoice = $return !== null ? $this->latestFor($return->saleId) : null;
+
+        // Sin comprobante (o con uno que nunca valió) la devolución no necesita nota.
+        if ($return === null || $invoice === null
+            || ! in_array($invoice->status, [FiscalStatus::Pending, FiscalStatus::Accepted, FiscalStatus::Observed], true)) {
+            return;
+        }
+
+        $reason = $return->completesSale ? CreditNoteReason::TotalReturn : CreditNoteReason::ItemReturn;
+        $sale = $this->sales->find($return->saleId);
+
+        $this->createNote($invoice, DocumentType::CreditNote, $reason->value, $return->reason ?: $reason->label(), [
+            'sale_return_id' => $return->returnId,
+            'issued_at' => $return->issuedAt,
+            // Provisional: el monto exacto (con el descuento de la venta) lo fija el envío.
+            'total_amount' => array_sum(array_map(fn ($l) => $l->lineAmount, $return->lines)),
+        ], $sale?->branchId);
+    }
+
+    /**
+     * Nota de débito sobre un comprobante aceptado (intereses, penalidades, mayor valor).
+     *
+     * @throws ValidationException
+     */
+    public function issueDebitNote(FiscalDocument $invoice, DebitNoteReason $reason, string $description, int $amount): FiscalDocument
+    {
+        $this->assertModifiable($invoice);
+
+        $description = trim($description);
+        if ($description === '' || $amount <= 0) {
+            throw ValidationException::withMessages(['debit' => 'Escribe el concepto y un monto mayor que cero.']);
+        }
+
+        return $this->createNote($invoice, DocumentType::DebitNote, $reason->value, $reason->label(), [
+            'issued_at' => now(),
+            'total_amount' => $amount,
+            'manual_lines' => [['description' => mb_substr($description, 0, 250), 'amount' => $amount]],
+        ], null);
+    }
+
+    /**
+     * Da de baja un comprobante aceptado: comunicación de baja (serie F) o resumen diario de
+     * anulación (serie B). Solo dentro del plazo de SUNAT; después se usa una nota de crédito.
+     *
+     * @throws ValidationException
+     */
+    public function void(FiscalDocument $document, string $reason): FiscalVoiding
+    {
+        $this->assertModifiable($document);
+
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw ValidationException::withMessages(['void' => 'Escribe el motivo de la baja.']);
+        }
+
+        $timezone = config('fiscal.timezone', 'America/Lima');
+        $today = today($timezone);
+        $deadline = (int) config('fiscal.void_deadline_days', 7);
+        if ($document->issued_at->copy()->setTimezone($timezone)->startOfDay()->addDays($deadline)->isBefore($today)) {
+            throw ValidationException::withMessages(['void' => "Pasaron más de {$deadline} días: emite una nota de crédito por anulación."]);
+        }
+
+        $hasNotes = FiscalDocument::query()->where('reference_document_id', $document->id)
+            ->whereIn('status', [FiscalStatus::Pending, FiscalStatus::Accepted, FiscalStatus::Observed])->exists();
+        if ($hasNotes) {
+            throw ValidationException::withMessages(['void' => 'El comprobante tiene notas vigentes: anula primero las notas.']);
+        }
+
+        return DB::transaction(function () use ($document, $reason, $today): FiscalVoiding {
+            $type = $document->seriesPrefix() === 'F' ? FiscalVoiding::TYPE_VOIDED : FiscalVoiding::TYPE_SUMMARY;
+            $today = $today->toDateString();
+            $sequence = 1 + (int) FiscalVoiding::query()->where('type', $type)->whereDate('issued_on', $today)
+                ->lockForUpdate()->max('sequence');
+
+            $voiding = FiscalVoiding::create([
+                'type' => $type,
+                'issued_on' => $today,
+                'sequence' => $sequence,
+                'reason' => mb_substr($reason, 0, 100),
+                'status' => FiscalStatus::Pending,
+            ]);
+            $document->update(['voiding_id' => $voiding->id]);
+
+            dispatch(new SendVoidingJob($voiding->id, $document->company_id))->afterCommit();
+
+            return $voiding;
+        });
+    }
+
+    /** @throws ValidationException */
+    private function assertModifiable(FiscalDocument $document): void
+    {
+        if (! $document->status->isValid()) {
+            throw ValidationException::withMessages(['document' => 'Solo se modifica un comprobante aceptado por SUNAT.']);
+        }
+
+        $voiding = $document->voiding;
+        if ($voiding !== null && $voiding->status !== FiscalStatus::Rejected && $voiding->status !== FiscalStatus::Failed) {
+            throw ValidationException::withMessages(['document' => 'El comprobante ya está dado de baja o en proceso de baja.']);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function createNote(FiscalDocument $invoice, DocumentType $type, string $reasonCode, string $reason, array $attributes, ?int $branchId): FiscalDocument
+    {
+        return DB::transaction(function () use ($invoice, $type, $reasonCode, $reason, $attributes, $branchId): FiscalDocument {
+            $number = $this->allocator->next($type, $branchId, $invoice->seriesPrefix());
+
+            $note = FiscalDocument::create([
+                'sale_id' => $invoice->sale_id,
+                'reference_document_id' => $invoice->id,
+                'document_type' => $type,
+                'series' => $number['series'],
+                'number' => $number['number'],
+                'currency' => $invoice->currency,
+                'customer_doc_type' => $invoice->customer_doc_type,
+                'customer_doc_number' => $invoice->customer_doc_number,
+                'customer_name' => $invoice->customer_name,
+                'note_reason_code' => $reasonCode,
+                'note_reason' => mb_substr($reason, 0, 250),
+                'status' => FiscalStatus::Pending,
+                ...$attributes,
+            ]);
+
+            dispatch(new SendFiscalDocumentJob($note->id, $note->company_id))->afterCommit();
+
+            return $note;
+        });
+    }
+
+    /** Boleta o factura de la venta (las notas también apuntan a la venta, pero no cuentan). */
     private function latestFor(int $saleId): ?FiscalDocument
     {
-        return FiscalDocument::query()->where('sale_id', $saleId)->latest('id')->first();
+        return FiscalDocument::query()->where('sale_id', $saleId)
+            ->whereIn('document_type', [DocumentType::Factura, DocumentType::Boleta])
+            ->latest('id')->first();
     }
 
     /**

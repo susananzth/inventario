@@ -18,6 +18,17 @@
                 <a href="{{ route('company.settings') }}" class="text-sm text-brand underline" wire:navigate>Cambiar en Configuración</a>
             </div>
 
+            <x-ui.form.select wire:model.live="provider" label="Cómo se envía a SUNAT">
+                <option value="sunat_direct">Directo a SUNAT (gratis, con tu certificado)</option>
+                <option value="nubefact">Por un OSE: Nubefact (servicio pagado)</option>
+            </x-ui.form.select>
+
+            @if ($provider === 'nubefact')
+                <x-ui.form.input wire:model="ose_url" type="url" label="Ruta de tu cuenta Nubefact" placeholder="https://api.nubefact.com/api/v1/..." />
+                <x-ui.form.input wire:model="ose_token" type="password" autocomplete="off"
+                    label="{{ $hasOseToken ? 'Token (guardado; escribe para cambiarlo)' : 'Token' }}" />
+            @endif
+
             <x-ui.form.select wire:model.live="environment" label="Modo">
                 <option value="beta">Prueba (beta de SUNAT, sin valor tributario)</option>
                 <option value="production">Producción (comprobantes reales)</option>
@@ -34,6 +45,7 @@
             <x-ui.form.input wire:model="district" label="Distrito" />
         </div>
 
+        @if ($provider === 'sunat_direct')
         <h3 class="mt-8 mb-1 text-lg font-bold text-text">Acceso a SUNAT</h3>
         <p class="mb-4 text-sm text-text-muted">
             Solo para producción. Crea un usuario secundario en SOL con permiso de emisión electrónica.
@@ -60,8 +72,11 @@
             <x-ui.form.input wire:model="certificatePassword" type="password" autocomplete="off" label="Contraseña del certificado" />
         </div>
 
+        @endif
+
         <h3 class="mt-8 mb-1 text-lg font-bold text-text">Series</h3>
-        <p class="mb-4 text-sm text-text-muted">El número de cada comprobante sigue solo. Una serie que ya emitió no se puede renombrar.</p>
+        <p class="mb-4 text-sm text-text-muted">El número de cada comprobante sigue solo. Una serie que ya emitió no se puede renombrar.
+            Con Nubefact, las series deben estar creadas también en tu cuenta de Nubefact.</p>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             @foreach ($seriesRows as $row)
                 <div>
@@ -73,6 +88,7 @@
 
         @error('enabled') <p class="mt-6 text-sm text-danger">{{ $message }}</p> @enderror
         @error('environment') <p class="mt-2 text-sm text-danger">{{ $message }}</p> @enderror
+        @error('provider') <p class="mt-2 text-sm text-danger">{{ $message }}</p> @enderror
 
         <div class="mt-8 flex justify-end">
             <x-ui.button type="submit" variant="primary">Guardar</x-ui.button>

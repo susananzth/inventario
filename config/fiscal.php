@@ -20,6 +20,9 @@ return [
     // Monto en céntimos (S/ 700.00) desde el que una boleta debe identificar al cliente.
     'boleta_identity_threshold' => 70000,
 
+    // Días que SUNAT da para dar de baja un comprobante; después se emite nota de crédito.
+    'void_deadline_days' => 7,
+
     // Tamaño máximo del certificado digital que se puede subir (KB).
     'certificate_max_kb' => 64,
 

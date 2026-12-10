@@ -95,7 +95,7 @@ final class SalesHistory extends Component
 
         $sale = Sale::findOrFail($saleId);
 
-        if (in_array($sale->fiscal_status, ['failed', 'rejected'], true)) {
+        if (in_array($sale->fiscal_status, ['failed', 'rejected', 'voided'], true)) {
             $issuer->retryForSale($sale->id);
             session()->flash('success', 'Comprobante enviado de nuevo a SUNAT.');
         }

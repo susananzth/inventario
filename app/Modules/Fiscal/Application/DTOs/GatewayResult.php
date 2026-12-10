@@ -14,6 +14,7 @@ final readonly class GatewayResult
 {
     /**
      * @param  string[]  $notes
+     * @param  array<string, string>  $links  Enlaces del OSE (pdf, xml, cdr).
      */
     public function __construct(
         public ?FiscalStatus $status,
@@ -24,6 +25,9 @@ final readonly class GatewayResult
         public ?string $cdr = null,
         public ?string $hash = null,
         public bool $retryable = false,
+        /** Ticket de una baja que SUNAT procesa después. */
+        public ?string $ticket = null,
+        public array $links = [],
     ) {}
 
     public static function accepted(?string $xml = null, ?string $cdr = null, ?string $hash = null, string $description = 'Aceptado'): self
