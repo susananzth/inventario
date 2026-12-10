@@ -12,6 +12,11 @@
 # equivocadas.
 # =====================================================================
 
+# En dev, www-data del contenedor usa el mismo uid/gid que el usuario del host,
+# para que los archivos que crea PHP en storage/ sigan siendo editables desde el host.
+export HOST_UID ?= $(shell id -u)
+export HOST_GID ?= $(shell id -g)
+
 COMPOSE = docker compose --project-directory . -f docker/docker-compose.yml -f docker/docker-compose.dev.yml
 
 # MinIO vive en un stack separado (docker/minio/ — temporal, ver CLAUDE.md §13.1).

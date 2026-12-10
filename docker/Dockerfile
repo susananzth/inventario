@@ -205,6 +205,17 @@ COPY --from=backend_build_dev /app/vendor ./vendor
 
 COPY docker/supervisord-dev.conf /etc/supervisor/conf.d/supervisord.conf
 
+# 💡 Decisión: en dev el código es un bind mount del host. Si www-data conserva
+# el uid 33, todo lo que PHP crea en storage/ (caché, pruebas, logs) queda con un
+# dueño que el usuario del host no puede escribir. Se le da el uid/gid del
+# usuario del host (el Makefile los pasa; por defecto 1000) para que ambos sean
+# el mismo usuario. -o permite el id aunque ya exista en la imagen.
+ARG HOST_UID=1000
+ARG HOST_GID=1000
+RUN groupmod -o -g "${HOST_GID}" www-data \
+    && usermod -o -u "${HOST_UID}" -g "${HOST_GID}" www-data \
+    && chown -R www-data:www-data /var/www/html
+
 # Sobreescribe el tuning de OPcache de producción: en dev el código vive en un
 # volumen montado (docker-compose.dev.yml), así que necesitamos que revise
 # timestamps en cada request o los cambios de código nunca se reflejarían.
