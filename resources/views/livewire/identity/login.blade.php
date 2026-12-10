@@ -54,5 +54,12 @@
                 </x-ui.button>
             </div>
         </x-ui.form>
+
+        @if (\App\Modules\Identity\Infrastructure\Http\Livewire\RegisterBusiness::isOpen())
+            <p class="text-center text-sm text-text-muted">
+                ¿Tienes un negocio y aún no tienes cuenta?
+                <a href="{{ route('register') }}" class="font-medium text-brand hover:text-brand-hover">Regístralo aquí</a>
+            </p>
+        @endif
     </div>
 </div>
