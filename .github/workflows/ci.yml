@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: composer install --no-interaction --prefer-dist --no-progress ${{ matrix.composer-flags }}
+      - run: composer install --no-interaction --prefer-dist --no-progress ${{ matrix.composer_flags }}
       - run: npm ci
       - run: npm run build
       - run: cp .env.example .env && php artisan key:generate
