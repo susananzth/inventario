@@ -1,5 +1,9 @@
 <?php
 
+use App\Modules\Catalog\Domain\Models\Product;
+use App\Modules\Catalog\Domain\Models\Variant;
+use App\Modules\Catalog\Infrastructure\Http\Livewire\StartWizard;
+use App\Modules\Identity\Domain\Models\Role;
 use App\Modules\Identity\Domain\Models\User;
 use App\Shared\Infrastructure\Navigation\ModuleMenu;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -40,4 +44,28 @@ test('the user switches mode and the home goes to the pos in simple mode', funct
 
 test('a guest cannot switch the mode', function () {
     $this->post('/ui-mode')->assertRedirect(route('login'));
+});
+
+test('the start wizard loads sample products by trade and does not duplicate them', function () {
+    $component = Livewire\Livewire::actingAs($this->user)->test(StartWizard::class);
+
+    $before = Product::count();
+    $component->call('loadSamples', 'bodega')->assertSee('se cargaron 7 productos');
+    expect(Product::count())->toBe($before + 7);
+
+    $component->call('loadSamples', 'bodega')->assertSee('ya estaban cargados');
+    expect(Product::count())->toBe($before + 7);
+
+    $variant = Variant::where('sku', 'like', 'BOD-%')->first();
+    expect($variant->price->amount)->toBeGreaterThan(0);
+
+    $component->call('loadSamples', 'inexistente');
+    expect(Product::count())->toBe($before + 7);
+});
+
+test('a user without product permission cannot open the wizard', function () {
+    $role = Role::create(['name' => 'Sin permisos', 'slug' => 'sin-permisos']);
+    $user = User::factory()->create(['role_id' => $role->id]);
+
+    $this->actingAs($user)->get(route('start'))->assertForbidden();
 });

@@ -100,6 +100,9 @@
                     @empty
                         <div class="col-span-full py-12 text-center text-text-muted text-lg">
                             No se encontraron productos coincidentes.
+                            @if (trim($searchQuery) === '' && Route::has('start'))
+                                <a href="{{ route('start') }}" class="block mt-3 text-brand font-bold">¿Empezando? Carga productos de ejemplo</a>
+                            @endif
                         </div>
                     @endforelse
                 </div>

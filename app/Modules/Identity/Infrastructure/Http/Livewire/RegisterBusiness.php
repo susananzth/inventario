@@ -90,7 +90,7 @@ final class RegisterBusiness extends Component
         Auth::login($user);
         session()->regenerate();
 
-        return to_route('company.settings');
+        return to_route('start');
     }
 
     public function render()

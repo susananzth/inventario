@@ -4,11 +4,14 @@ use App\Modules\Catalog\Infrastructure\Http\Livewire\CategoryForm;
 use App\Modules\Catalog\Infrastructure\Http\Livewire\CategoryIndex;
 use App\Modules\Catalog\Infrastructure\Http\Livewire\ProductForm;
 use App\Modules\Catalog\Infrastructure\Http\Livewire\ProductIndex;
+use App\Modules\Catalog\Infrastructure\Http\Livewire\StartWizard;
 use App\Modules\Catalog\Infrastructure\Http\Livewire\UnitForm;
 use App\Modules\Catalog\Infrastructure\Http\Livewire\UnitIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth'])->group(function () {
+    Route::get('/inicio', StartWizard::class)->name('start');
+
     // Unidades
     Route::get('/catalog/units', UnitIndex::class)->name('catalog.units');
     Route::get('/catalog/units/create', UnitForm::class)->name('catalog.units.create');
