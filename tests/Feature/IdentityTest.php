@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 use App\Modules\Identity\Application\Actions\CreateRoleAction;
 use App\Modules\Identity\Application\Actions\DeleteRoleAction;
-use App\Modules\Identity\Application\Actions\UpdateRoleAction;
 use App\Modules\Identity\Application\Actions\LoginAction;
 use App\Modules\Identity\Application\Actions\ToggleTwoFactorAction;
-use App\Modules\Identity\Application\DTOs\RoleData;
+use App\Modules\Identity\Application\Actions\UpdateRoleAction;
 use App\Modules\Identity\Application\DTOs\LoginData;
+use App\Modules\Identity\Application\DTOs\RoleData;
+use App\Modules\Identity\Application\PermissionResolver;
 use App\Modules\Identity\Domain\Models\Permission;
 use App\Modules\Identity\Domain\Models\Role;
 use App\Modules\Identity\Domain\Models\User;
@@ -21,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    \App\Modules\Identity\Application\PermissionResolver::clearAllCache();
+    PermissionResolver::clearAllCache();
 });
 
 test('permissions seeder scans and seeds permissions correctly', function () {
@@ -65,13 +66,13 @@ test('permission resolver respects the order of precedence correctly', function 
     expect($user->hasPermissionTo('identity.roles.create'))->toBeFalse();
 
     $user->userPermissions()->attach($permCreate->id, ['type' => 'grant']);
-    
-    App\Modules\Identity\Application\PermissionResolver::clearAllCache();
+
+    PermissionResolver::clearAllCache();
     expect($user->hasPermissionTo('identity.roles.create'))->toBeTrue();
 
     $user->userPermissions()->attach($permView->id, ['type' => 'deny']);
-    
-    App\Modules\Identity\Application\PermissionResolver::clearAllCache();
+
+    PermissionResolver::clearAllCache();
     expect($user->hasPermissionTo('identity.roles.view'))->toBeFalse();
 });
 
@@ -80,13 +81,13 @@ test('login action logs in valid users and rejects invalid credentials', functio
         'password' => Hash::make('secret123'),
     ]);
 
-    $action = new LoginAction();
+    $action = new LoginAction;
 
     $dto = LoginData::fromArray([
         'email' => $user->email,
         'password' => 'secret123',
     ]);
-    
+
     $loggedInUser = $action->execute($dto);
     expect($loggedInUser->id)->toBe($user->id);
 
@@ -103,7 +104,7 @@ test('role actions can create, update, and delete roles while protecting system 
     $perm = Permission::first();
 
     // 1. Create
-    $createAction = new CreateRoleAction();
+    $createAction = new CreateRoleAction;
     $dto = RoleData::fromArray([
         'name' => 'Custom Role',
         'slug' => 'custom-role',
@@ -116,7 +117,7 @@ test('role actions can create, update, and delete roles while protecting system 
         ->and($role->permissions->pluck('id')->all())->toContain($perm->id);
 
     // 2. Update
-    $updateAction = new UpdateRoleAction();
+    $updateAction = new UpdateRoleAction;
     $updateDto = RoleData::fromArray([
         'name' => 'Updated Custom Role',
         'slug' => 'updated-custom-slug',
@@ -129,7 +130,7 @@ test('role actions can create, update, and delete roles while protecting system 
         ->and($updatedRole->fresh()->permissions)->toBeEmpty();
 
     // 3. Delete
-    $deleteAction = new DeleteRoleAction();
+    $deleteAction = new DeleteRoleAction;
     $deleteAction->execute($updatedRole);
     $this->assertDatabaseMissing('roles', ['id' => $role->id]);
 
@@ -145,7 +146,7 @@ test('role actions can create, update, and delete roles while protecting system 
 
 test('two factor auth toggle stub changes user status', function () {
     $user = User::factory()->create();
-    $action = new ToggleTwoFactorAction();
+    $action = new ToggleTwoFactorAction;
 
     expect($user->two_factor_confirmed_at)->toBeNull();
 

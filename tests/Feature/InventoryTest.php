@@ -5,6 +5,8 @@ use App\Modules\Catalog\Domain\Models\Product;
 use App\Modules\Catalog\Domain\Models\Unit;
 use App\Modules\Catalog\Domain\Models\Variant;
 use App\Modules\Company\Domain\Models\Branch;
+use App\Modules\Company\Domain\Models\Company;
+use App\Modules\Identity\Domain\Models\User;
 use App\Modules\Inventory\Application\Actions\ConfirmTransferAction;
 use App\Modules\Inventory\Application\Actions\GetStockAction;
 use App\Modules\Inventory\Application\Actions\InitiateTransferAction;
@@ -12,8 +14,7 @@ use App\Modules\Inventory\Application\Actions\RegisterMovementAction;
 use App\Modules\Inventory\Application\DTOs\MovementData;
 use App\Modules\Inventory\Application\DTOs\TransferData;
 use App\Modules\Inventory\Application\DTOs\TransferItemData;
-use App\Modules\Inventory\Domain\Models\InventoryMovement;
-use App\Modules\Identity\Domain\Models\User;
+use App\Shared\Domain\ValueObjects\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 
@@ -23,11 +24,11 @@ beforeEach(function () {
     $this->artisan('db:seed', ['--class' => 'DatabaseSeeder']);
 
     $this->user = User::factory()->create();
-    \App\Modules\Company\Domain\Models\Company::create([
+    Company::create([
         'name' => 'InvexPyme Default Company',
         'base_currency' => 'USD',
     ]);
-    
+
     $this->branchA = Branch::create(['company_id' => 1, 'name' => 'Branch A', 'address' => 'Test', 'is_active' => true]);
     $this->branchB = Branch::create(['company_id' => 1, 'name' => 'Branch B', 'address' => 'Test', 'is_active' => true]);
 
@@ -56,21 +57,21 @@ test('it can register movement and stock is isolated by status and branch', func
         user_id: $this->user->id,
         type: 'in',
         quantity: 10,
-        cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(15.5),
+        cost: Money::fromFloat(15.5),
         status: 'disponible',
         reason: 'Initial load'
     ));
 
     // Stock query checks
     $stockAction = app(GetStockAction::class);
-    
+
     expect($stockAction->execute($this->branchA->id, $this->variant->id))->toBe(10.0);
     expect($stockAction->execute($this->branchB->id, $this->variant->id))->toBe(0.0);
     expect($stockAction->execute($this->branchA->id, $this->variant->id, null, 'danado'))->toBe(0.0);
 
     // Register 2 damaged OUT of available -> IN damaged
-    $action->execute(new MovementData($this->branchA->id, $this->variant->id, null, $this->user->id, 'out', 2, \App\Shared\Domain\ValueObjects\Money::fromFloat(0), 'disponible', 'Broken'));
-    $action->execute(new MovementData($this->branchA->id, $this->variant->id, null, $this->user->id, 'in', 2, \App\Shared\Domain\ValueObjects\Money::fromFloat(0), 'danado', 'Broken pieces'));
+    $action->execute(new MovementData($this->branchA->id, $this->variant->id, null, $this->user->id, 'out', 2, Money::fromFloat(0), 'disponible', 'Broken'));
+    $action->execute(new MovementData($this->branchA->id, $this->variant->id, null, $this->user->id, 'in', 2, Money::fromFloat(0), 'danado', 'Broken pieces'));
 
     expect($stockAction->execute($this->branchA->id, $this->variant->id))->toBe(8.0);
     expect($stockAction->execute($this->branchA->id, $this->variant->id, null, 'danado'))->toBe(2.0);
@@ -88,7 +89,7 @@ test('it prevents negative stock for available items', function () {
             user_id: $this->user->id,
             type: 'out',
             quantity: 5,
-            cost: \App\Shared\Domain\ValueObjects\Money::fromFloat(0),
+            cost: Money::fromFloat(0),
             status: 'disponible',
             reason: 'Try to overdraw'
         ));
@@ -97,7 +98,7 @@ test('it prevents negative stock for available items', function () {
 
 test('transfer initiates and consumes in-transit logic correctly', function () {
     $regAction = app(RegisterMovementAction::class);
-    $regAction->execute(new MovementData($this->branchA->id, $this->variant->id, null, $this->user->id, 'in', 20, \App\Shared\Domain\ValueObjects\Money::fromFloat(10), 'disponible', 'Load'));
+    $regAction->execute(new MovementData($this->branchA->id, $this->variant->id, null, $this->user->id, 'in', 20, Money::fromFloat(10), 'disponible', 'Load'));
 
     $initAction = app(InitiateTransferAction::class);
     $transfer = $initAction->execute(new TransferData(
@@ -105,7 +106,7 @@ test('transfer initiates and consumes in-transit logic correctly', function () {
         destination_branch_id: $this->branchB->id,
         user_id: $this->user->id,
         items: [
-            new TransferItemData($this->variant->id, null, 5)
+            new TransferItemData($this->variant->id, null, 5),
         ]
     ));
 
@@ -113,10 +114,10 @@ test('transfer initiates and consumes in-transit logic correctly', function () {
 
     // Source available should be 15
     expect($stockAction->execute($this->branchA->id, $this->variant->id))->toBe(15.0);
-    
+
     // Dest transit should be 5
     expect($stockAction->execute($this->branchB->id, $this->variant->id, null, 'en_transito'))->toBe(5.0);
-    
+
     // Dest available should be 0 safely
     expect($stockAction->execute($this->branchB->id, $this->variant->id))->toBe(0.0);
 
