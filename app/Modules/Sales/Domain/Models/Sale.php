@@ -31,6 +31,7 @@ final class Sale extends Model
         'fiscal_status',
         'fiscal_errors',
         'status',
+        'idempotency_key',
     ];
 
     protected $casts = [

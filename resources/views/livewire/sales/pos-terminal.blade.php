@@ -1,5 +1,11 @@
+@php
+    $fmt = fn ($money) => \App\Shared\Infrastructure\Support\MoneyFormatter::format($money);
+    $session = $this->activeSession;
+    $priced = $session ? $this->priced : null;
+    $totals = $priced?->totals;
+@endphp
 <div class="h-full flex flex-col -m-6 relative">
-    @if (!$activeSession)
+    @if (! $session)
         <div class="flex-1 flex flex-col items-center justify-center p-12 text-center bg-surface m-6 rounded-xl border border-border shadow-sm">
             <svg class="h-16 w-16 text-warning mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -13,7 +19,7 @@
         <header class="bg-surface-elevated border-b border-border px-6 py-4 flex items-center justify-between shrink-0 shadow-sm z-10">
             <div class="flex flex-col">
                 <h1 class="text-2xl font-black text-brand tracking-tight">TERMINAL POS</h1>
-                <span class="text-xs text-text-muted mt-0.5">CAJA: {{ $activeSession->cashRegister->name }} | {{ $activeSession->cashRegister->branch->name }}</span>
+                <span class="text-xs text-text-muted mt-0.5">CAJA: {{ $session->cashRegister->name }} | {{ $session->cashRegister->branch->name }}</span>
             </div>
             
             <div class="w-1/3">
@@ -32,6 +38,9 @@
         <main class="flex-1 flex overflow-hidden">
             <!-- Left: Catalog -->
             <section class="w-2/3 bg-surface p-6 overflow-y-auto">
+                @error('pos')
+                    <div class="mb-4 rounded-xl bg-danger-soft p-4 text-base font-bold text-danger border border-danger/30">{{ $message }}</div>
+                @enderror
                 @if (session()->has('success'))
                     <div class="mb-4 rounded-xl bg-success-soft p-4 text-base font-bold text-success border border-success/30">
                         {{ session('success') }}
@@ -45,20 +54,24 @@
 
                 <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
                     @forelse($this->catalog as $item)
-                        @php 
+                        @php
                             $isCombo = $item instanceof \App\Modules\Promotions\Domain\Models\Combo;
-                            $id = $item->id;
                             $name = $isCombo ? $item->name : $item->product->name;
-                            $sku = $item->sku;
-                            // MVP: Hardcode unit price to 10.00 for variants if no price table yet, Combos have their own price
-                            $price = $isCombo ? (float) $item->price->toFloat() : ($item->price ? $item->price->toFloat() : 10.00);
-                            $type = $isCombo ? 'combo' : 'variant';
+                            $itemPrice = $item->price;
+                            $hasPrice = $itemPrice !== null && $itemPrice->amount > 0;
                         @endphp
-                        <button wire:click="addToCart({{ $id }}, '{{ addslashes($name) }}', {{ $price }}, '{{ $type }}')" class="bg-surface-elevated hover:bg-surface-muted transition-colors border {{ $isCombo ? 'border-brand' : 'border-border' }} rounded-xl p-4 text-left shadow-sm flex flex-col gap-2 focus:ring-4 focus:ring-brand focus:outline-none relative overflow-hidden">
+                        <button wire:key="catalog-{{ $isCombo ? 'c' : 'v' }}-{{ $item->id }}"
+                                wire:click="addToCart('{{ $isCombo ? 'combo' : 'variant' }}', {{ $item->id }})"
+                                @disabled(! $hasPrice)
+                                class="bg-surface-elevated hover:bg-surface-muted transition-colors border {{ $isCombo ? 'border-brand' : 'border-border' }} rounded-xl p-4 text-left shadow-sm flex flex-col gap-2 focus:ring-4 focus:ring-brand focus:outline-none relative overflow-hidden disabled:opacity-50 disabled:cursor-not-allowed">
                             @if($isCombo) <span class="absolute top-0 right-0 bg-brand text-white text-[10px] font-bold px-2 py-0.5 rounded-bl-lg">COMBO</span> @endif
-                            <span class="text-xs font-mono bg-surface text-text-muted px-2 py-1 rounded w-fit">{{ $sku }}</span>
+                            <span class="text-xs font-mono bg-surface text-text-muted px-2 py-1 rounded w-fit">{{ $item->sku }}</span>
                             <span class="text-lg font-bold text-text leading-tight">{{ \Illuminate\Support\Str::limit($name, 40) }}</span>
-                            <span class="text-xl font-black {{ $isCombo ? 'text-brand' : 'text-text' }} mt-auto">${{ number_format($price, 2) }}</span>
+                            @if($hasPrice)
+                                <span class="text-xl font-black {{ $isCombo ? 'text-brand' : 'text-text' }} mt-auto">{{ $fmt($itemPrice) }}</span>
+                            @else
+                                <span class="text-sm font-bold text-danger mt-auto">Sin precio</span>
+                            @endif
                         </button>
                     @empty
                         <div class="col-span-full py-12 text-center text-text-muted text-lg">
@@ -71,15 +84,19 @@
             <!-- Right: Ticket / Cart -->
             <aside class="w-1/3 bg-surface-elevated border-l border-border flex flex-col shadow-[-4px_0_15px_-3px_rgba(0,0,0,0.05)] z-10">
                 <div class="flex-1 overflow-y-auto p-4 space-y-2">
-                    @forelse($cart as $vId => $item)
-                        <div class="bg-surface border border-border rounded-lg p-3 flex items-center justify-between">
-                            <div class="flex-1">
-                                <h4 class="font-bold text-text text-base">{{ $item['name'] }}</h4>
-                                <div class="text-sm text-text-muted">{{ number_format($item['quantity'], 2) }} x ${{ number_format($item['unit_price'], 2) }}</div>
+                    @forelse($priced->lines as $line)
+                        <div class="bg-surface border border-border rounded-lg p-3 flex items-center justify-between gap-2" wire:key="line-{{ $line->key }}">
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-bold text-text text-base truncate">{{ $line->name }}</h4>
+                                <div class="text-sm text-text-muted">{{ rtrim(rtrim(number_format($line->quantity, 4, '.', ''), '0'), '.') }} x {{ $fmt($line->unitPrice) }}</div>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <button type="button" wire:click="decrementQuantity('{{ $line->key }}')" class="w-9 h-9 rounded-lg border border-border text-lg font-bold" aria-label="Quitar uno">−</button>
+                                <button type="button" wire:click="incrementQuantity('{{ $line->key }}')" class="w-9 h-9 rounded-lg border border-border text-lg font-bold" aria-label="Agregar uno">+</button>
                             </div>
                             <div class="text-right flex flex-col justify-between items-end gap-2">
-                                <span class="font-black text-text text-lg">${{ number_format($item['subtotal'], 2) }}</span>
-                                <button wire:click="removeFromCart('{{ $vId }}')" class="text-danger hover:text-danger/80">
+                                <span class="font-black text-text text-lg">{{ $fmt($line->lineTotal) }}</span>
+                                <button wire:click="removeFromCart('{{ $line->key }}')" class="text-danger hover:text-danger/80" aria-label="Eliminar">
                                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                 </button>
                             </div>
@@ -112,26 +129,27 @@
                 <div class="bg-surface-muted border-b border-border p-6 flex flex-col gap-2">
                     <div class="flex justify-between text-text-muted text-base">
                         <span>Subtotal</span>
-                        <span>${{ number_format($subtotal, 2) }}</span>
+                        <span>{{ $fmt($totals->baseSubtotal) }}</span>
                     </div>
-                    @if($discount > 0)
+                    @if($totals->totalDiscount->amount > 0)
                     <div class="flex justify-between text-text-muted text-base text-success font-bold">
                         <span>Descuentos</span>
-                        <span>-${{ number_format($discount, 2) }}</span>
+                        <span>-{{ $fmt($totals->totalDiscount) }}</span>
                     </div>
                     @endif
                     <div class="flex justify-between text-text-muted text-base">
-                        <span>Impuestos</span>
-                        <span>${{ number_format($taxAmount, 2) }}</span>
+                        <span>Incluye impuestos</span>
+                        <span>{{ $fmt($totals->taxAmount) }}</span>
                     </div>
                     <div class="flex justify-between items-end mt-2 pt-2 border-t border-border">
                         <span class="text-xl font-bold text-text">TOTAL A PAGAR</span>
-                        <span class="text-4xl font-black text-brand">${{ number_format($total, 2) }}</span>
+                        <span class="text-4xl font-black text-brand">{{ $fmt($totals->finalTotal) }}</span>
                     </div>
 
                     <x-ui.button 
                         variant="primary"
-                        wire:click="$set('showPaymentModal', true)"
+                        wire:click="openPayment"
+                        wire:loading.attr="disabled"
                         :disabled="empty($cart)"
                         class="mt-6 text-xl font-black rounded-xl !py-5 transition-transform active:scale-95 flex items-center justify-center gap-2 {{ empty($cart) ? '!bg-border cursor-not-allowed opacity-50' : '!bg-success hover:!bg-success/90 shadow-lg shadow-success/30' }}">
                         <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
@@ -147,7 +165,7 @@
                 <div class="space-y-6">
                     <div class="text-center rounded-xl bg-surface-muted py-4 border border-border">
                         <span class="text-sm font-medium text-text-muted">Total a Pagar</span>
-                        <div class="text-4xl font-black text-brand">${{ number_format($total, 2) }}</div>
+                        <div class="text-4xl font-black text-brand">{{ $fmt($totals->finalTotal) }}</div>
                     </div>
 
                     <div class="space-y-4 max-h-64 overflow-y-auto pr-2">
@@ -177,7 +195,7 @@
                     
                     @php
                        $paidSum = collect($payments)->sum('amount');
-                       $difference = round($paidSum, 2) - round($total, 2);
+                       $difference = round($paidSum, 2) - round($totals->finalTotal->toFloat(), 2);
                        $isSufficient = $difference >= 0;
                     @endphp
 
@@ -187,12 +205,14 @@
                                 {{ $isSufficient ? 'Vuelto a entregar:' : 'Falta por pagar:' }}
                             </span>
                             <span class="text-2xl font-black {{ $isSufficient ? 'text-success' : 'text-danger' }}">
-                                ${{ number_format(abs($difference), 2) }}
+                                {{ $fmt(\App\Shared\Domain\ValueObjects\Money::fromFloat(abs($difference), $totals->finalTotal->currency)) }}
                             </span>
                         </div>
                         <x-ui.button 
                             variant="primary"
                             wire:click="processSale"
+                            wire:loading.attr="disabled"
+                            wire:target="processSale"
                             :disabled="!$isSufficient"
                             class="!px-8 !py-4 text-xl font-black rounded-xl transition-all {{ $isSufficient ? '!bg-brand hover:!bg-brand-hover active:scale-95 shadow-lg' : '!bg-border cursor-not-allowed' }}">
                             CONFIRMAR VENTA

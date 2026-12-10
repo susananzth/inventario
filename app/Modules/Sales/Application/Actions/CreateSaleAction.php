@@ -22,6 +22,16 @@ final class CreateSaleAction
             throw ValidationException::withMessages(['payments' => 'Debe registrar al menos un método de pago.']);
         }
 
+        $this->assertConsistentAmounts($data);
+
+        if ($data->idempotency_key !== null) {
+            $existing = Sale::where('idempotency_key', $data->idempotency_key)->first();
+
+            if ($existing) {
+                return $existing;
+            }
+        }
+
         if ($data->payment_condition !== 'credito') {
             $paymentsTotal = collect($data->payments)->reduce(
                 fn ($carry, $payment) => $carry + $payment->amount->amount, 0
@@ -43,6 +53,7 @@ final class CreateSaleAction
                 'total' => $data->total,
                 'payment_condition' => $data->payment_condition,
                 'status' => 'completada',
+                'idempotency_key' => $data->idempotency_key,
             ]);
 
             foreach ($data->items as $item) {
@@ -71,5 +82,27 @@ final class CreateSaleAction
 
             return $sale;
         });
+    }
+
+    /**
+     * Un cliente manipulado no puede colar totales que no cuadran con sus líneas.
+     *
+     * @throws ValidationException
+     */
+    private function assertConsistentAmounts(SaleData $data): void
+    {
+        if ($data->subtotal->amount + $data->tax_amount->amount !== $data->total->amount) {
+            throw ValidationException::withMessages(['total' => 'Los montos de la venta no cuadran.']);
+        }
+
+        foreach ($data->items as $item) {
+            if ($item->quantity <= 0 || $item->unit_price->amount < 0) {
+                throw ValidationException::withMessages(['items' => 'Una línea de la venta no es válida.']);
+            }
+
+            if ($item->unit_price->multiply($item->quantity)->amount !== $item->subtotal->amount) {
+                throw ValidationException::withMessages(['items' => 'El subtotal de una línea no cuadra con su precio.']);
+            }
+        }
     }
 }
