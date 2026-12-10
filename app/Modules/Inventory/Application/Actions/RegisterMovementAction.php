@@ -7,6 +7,7 @@ namespace App\Modules\Inventory\Application\Actions;
 use App\Modules\Inventory\Application\DTOs\MovementData;
 use App\Modules\Inventory\Domain\Events\InventoryMovementRegistered;
 use App\Modules\Inventory\Domain\Models\InventoryMovement;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class RegisterMovementAction
@@ -15,7 +16,16 @@ final class RegisterMovementAction
 
     public function execute(MovementData $data): InventoryMovement
     {
-        if ($data->type === 'out') {
+        return DB::transaction(fn () => $this->register($data));
+    }
+
+    private function register(MovementData $data): InventoryMovement
+    {
+        // Serializa los movimientos de una misma variante: dos ventas simultáneas
+        // no pueden leer el mismo stock y descontarlo las dos.
+        DB::table('variants')->where('id', $data->variant_id)->lockForUpdate()->value('id');
+
+        if ($data->type === 'out' && ! $data->allowNegative) {
             $availableStock = $this->getStockAction->execute(
                 branchId: $data->branch_id,
                 variantId: $data->variant_id,

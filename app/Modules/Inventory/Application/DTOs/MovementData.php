@@ -23,7 +23,9 @@ final class MovementData
         public readonly ?Money $cost,
         public readonly string $status,
         public readonly string $reason,
-        public readonly ?Model $reference = null
+        public readonly ?Model $reference = null,
+        /** Las ventas pueden dejar el stock en negativo si la empresa lo permite; los ajustes manuales nunca. */
+        public readonly bool $allowNegative = false,
     ) {}
 
     public static function fromArray(array $data): self
