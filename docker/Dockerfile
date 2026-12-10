@@ -58,7 +58,7 @@ RUN npm run build
 # --------------------------------------
 # Etapa 3: Imagen Final de Producción (PHP-FPM)
 # --------------------------------------
-FROM php:8.5-fpm AS app_prod
+FROM php:8.6-fpm AS app_prod
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
