@@ -61,26 +61,26 @@ beforeEach(function () {
         'price' => Money::fromFloat(10.00, 'PEN'),
     ]);
 
-    $this->stockIn = fn (float $qty) => app(RegisterMovementAction::class)->execute(new MovementData(
+    $this->stockIn = fn (float $qty) => resolve(RegisterMovementAction::class)->execute(new MovementData(
         branch_id: $this->branch->id, variant_id: $this->variant->id, batch_id: null,
         user_id: $this->admin->id, type: 'in', quantity: $qty, cost: Money::fromFloat(5, 'PEN'),
         status: 'disponible', reason: 'Stock inicial',
     ));
-    $this->stock = fn () => app(GetStockAction::class)->execute($this->branch->id, $this->variant->id);
+    $this->stock = fn () => resolve(GetStockAction::class)->execute($this->branch->id, $this->variant->id);
 
     $register = CashRegister::create(['branch_id' => $this->branch->id, 'name' => 'Caja 1']);
-    $this->session = app(OpenRegisterAction::class)->execute($register, $this->admin->id, 0);
+    $this->session = resolve(OpenRegisterAction::class)->execute($register, $this->admin->id, 0);
 });
 
 function priceOne(int $variantId, float $quantity)
 {
-    return app(PriceCartAction::class)->execute([
+    return resolve(PriceCartAction::class)->execute([
         'v' => ['type' => 'variant', 'id' => $variantId, 'quantity' => $quantity],
     ]);
 }
 
 test('the server ignores any price or total the browser sends', function () {
-    $priced = app(PriceCartAction::class)->execute([
+    $priced = resolve(PriceCartAction::class)->execute([
         'v' => ['type' => 'variant', 'id' => $this->variant->id, 'quantity' => 3, 'unit_price' => 0.01, 'total' => 0.01],
     ]);
 
@@ -113,7 +113,7 @@ test('a product without a price cannot be sold', function () {
 });
 
 test('invalid cart entries are rejected', function (array $entry) {
-    expect(fn () => app(PriceCartAction::class)->execute(['x' => $entry]))->toThrow(ValidationException::class);
+    expect(fn () => resolve(PriceCartAction::class)->execute(['x' => $entry]))->toThrow(ValidationException::class);
 })->with([
     'cantidad negativa' => [['type' => 'variant', 'id' => 1, 'quantity' => -2]],
     'cantidad cero' => [['type' => 'variant', 'id' => 1, 'quantity' => 0]],
@@ -188,7 +188,7 @@ function saleData(object $test, string $key, float $total = 10.0, float $tax = 1
 
 test('sending the same checkout twice creates a single sale', function () {
     ($this->stockIn)(10);
-    $action = app(CreateSaleAction::class);
+    $action = resolve(CreateSaleAction::class);
     $before = Sale::count();
 
     $first = $action->execute(saleData($this, 'clave-1'));
@@ -210,7 +210,7 @@ test('a sale whose amounts do not add up is rejected', function () {
         payments: [new SalePaymentData('efectivo', Money::fromFloat(10, 'PEN'))],
     );
 
-    expect(fn () => app(CreateSaleAction::class)->execute($data))->toThrow(ValidationException::class);
+    expect(fn () => resolve(CreateSaleAction::class)->execute($data))->toThrow(ValidationException::class);
 });
 
 test('a line whose subtotal does not match its price is rejected', function () {
@@ -224,11 +224,11 @@ test('a line whose subtotal does not match its price is rejected', function () {
         payments: [new SalePaymentData('efectivo', Money::fromFloat(1, 'PEN'))],
     );
 
-    expect(fn () => app(CreateSaleAction::class)->execute($data))->toThrow(ValidationException::class);
+    expect(fn () => resolve(CreateSaleAction::class)->execute($data))->toThrow(ValidationException::class);
 });
 
 test('selling without stock follows the company policy', function () {
-    $action = app(CreateSaleAction::class);
+    $action = resolve(CreateSaleAction::class);
 
     $this->company->update(['allow_negative_stock' => true]);
     $action->execute(saleData($this, 'permitida'));
@@ -245,7 +245,7 @@ test('selling without stock follows the company policy', function () {
 test('manual stock adjustments can never leave stock negative', function () {
     $this->company->update(['allow_negative_stock' => true]);
 
-    expect(fn () => app(RegisterMovementAction::class)->execute(new MovementData(
+    expect(fn () => resolve(RegisterMovementAction::class)->execute(new MovementData(
         branch_id: $this->branch->id, variant_id: $this->variant->id, batch_id: null,
         user_id: $this->admin->id, type: 'out', quantity: 1, cost: null,
         status: 'disponible', reason: 'Merma',

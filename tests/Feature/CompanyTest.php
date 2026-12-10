@@ -33,7 +33,7 @@ beforeEach(function () {
 });
 
 test('can update company settings via action', function () {
-    $action = app(UpdateCompanyAction::class);
+    $action = resolve(UpdateCompanyAction::class);
     $dto = CompanyData::fromArray([
         'name' => 'Updated Company',
         'fiscal_number' => '123456789',
@@ -49,7 +49,7 @@ test('can update company settings via action', function () {
 });
 
 test('can create branch via action', function () {
-    $action = app(CreateBranchAction::class);
+    $action = resolve(CreateBranchAction::class);
     $dto = BranchData::fromArray([
         'name' => 'Main Branch',
         'code' => 'MAIN-01',
@@ -68,7 +68,7 @@ test('can update branch via action', function () {
         'name' => 'Old Name',
     ]);
 
-    $action = app(UpdateBranchAction::class);
+    $action = resolve(UpdateBranchAction::class);
     $dto = BranchData::fromArray([
         'name' => 'New Name',
         'code' => 'NEW-02',
@@ -88,7 +88,7 @@ test('can toggle branch status', function () {
         'is_active' => true,
     ]);
 
-    $action = app(ToggleBranchStatusAction::class);
+    $action = resolve(ToggleBranchStatusAction::class);
     $status = $action->execute($branch);
 
     expect($status)->toBeFalse()
@@ -101,7 +101,7 @@ test('can delete branch via action', function () {
         'name' => 'Branch to delete',
     ]);
 
-    $action = app(DeleteBranchAction::class);
+    $action = resolve(DeleteBranchAction::class);
     $action->execute($branch);
 
     expect(Branch::find($branch->id))->toBeNull()
@@ -121,7 +121,7 @@ test('can assign user to branches', function () {
 
     $user = User::factory()->create();
 
-    $action = app(AssignUserBranchesAction::class);
+    $action = resolve(AssignUserBranchesAction::class);
     $action->execute($user, [$branch1->id, $branch2->id]);
 
     expect($user->branches()->count())->toBe(2)

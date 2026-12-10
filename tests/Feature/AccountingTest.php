@@ -14,7 +14,7 @@ beforeEach(function () {
 test('it records a balanced entry with its details', function () {
     $before = Entry::count();
 
-    $entry = app(CreateAccountingEntryAction::class)->execute(
+    $entry = resolve(CreateAccountingEntryAction::class)->execute(
         branchId: null,
         referenceType: 'test',
         referenceId: 1,
@@ -34,7 +34,7 @@ test('it records a balanced entry with its details', function () {
 test('it rejects an unbalanced entry and persists nothing', function () {
     $before = Entry::count();
 
-    expect(fn () => app(CreateAccountingEntryAction::class)->execute(
+    expect(fn () => resolve(CreateAccountingEntryAction::class)->execute(
         branchId: null,
         referenceType: 'test',
         referenceId: 2,
@@ -48,7 +48,7 @@ test('it rejects an unbalanced entry and persists nothing', function () {
 });
 
 test('it rejects an entry that mixes currencies', function () {
-    expect(fn () => app(CreateAccountingEntryAction::class)->execute(
+    expect(fn () => resolve(CreateAccountingEntryAction::class)->execute(
         branchId: null,
         referenceType: 'test',
         referenceId: 3,

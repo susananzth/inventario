@@ -38,14 +38,14 @@ beforeEach(function () {
 });
 
 test('it can open and close cash register successfully computing the difference', function () {
-    $openAction = app(OpenRegisterAction::class);
+    $openAction = resolve(OpenRegisterAction::class);
     $session = $openAction->execute($this->register, $this->user->id, 100.00);
 
     expect((float) $session->opening_amount)->toBe(100.00)
         ->and($session->closed_at)->toBeNull();
 
     // No sales performed. Let's close with 120. Should yield 20 difference.
-    $closeAction = app(CloseRegisterAction::class);
+    $closeAction = resolve(CloseRegisterAction::class);
     $closedSession = $closeAction->execute($session, 120.00);
 
     expect((float) $closedSession->expected_close_amount)->toBe(100.00)
@@ -54,18 +54,18 @@ test('it can open and close cash register successfully computing the difference'
 
 test('it creates a sale and correctly decreases inventory by event capturing', function () {
     // 1. Initial stock setup: 15 items
-    $stockRegister = app(RegisterMovementAction::class);
+    $stockRegister = resolve(RegisterMovementAction::class);
     $stockRegister->execute(new MovementData($this->branch->id, $this->variant->id, null, $this->user->id, 'in', 15, Money::fromFloat(5), 'disponible', 'Init'));
 
-    $getStock = app(GetStockAction::class);
+    $getStock = resolve(GetStockAction::class);
     expect($getStock->execute($this->branch->id, $this->variant->id))->toBe(15.0);
 
     // 2. Open session
-    $openAction = app(OpenRegisterAction::class);
+    $openAction = resolve(OpenRegisterAction::class);
     $session = $openAction->execute($this->register, $this->user->id, 50.00);
 
     // 3. Sell 3 items
-    $createSaleAction = app(CreateSaleAction::class);
+    $createSaleAction = resolve(CreateSaleAction::class);
 
     $sale = $createSaleAction->execute(new SaleData(
         branch_id: $this->branch->id,
@@ -91,7 +91,7 @@ test('it creates a sale and correctly decreases inventory by event capturing', f
     expect($getStock->execute($this->branch->id, $this->variant->id))->toBe(12.0);
 
     // 5. Verify physical register cash expectation (50 init + 30 cash = 80)
-    $closeAction = app(CloseRegisterAction::class);
+    $closeAction = resolve(CloseRegisterAction::class);
     $closedSession = $closeAction->execute($session, 80.00);
 
     expect((float) $closedSession->expected_close_amount)->toBe(80.00)
