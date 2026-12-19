@@ -25,5 +25,11 @@ final readonly class SaleData
         public array $items,
         public array $payments,
         public ?string $idempotency_key = null,
+        /** boleta, factura o null (sin comprobante). */
+        public ?string $receipt_type = null,
+        public ?string $customer_doc_type = null,
+        public ?string $customer_doc_number = null,
+        public ?string $customer_name = null,
+        public ?string $customer_address = null,
     ) {}
 }

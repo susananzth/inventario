@@ -10,6 +10,8 @@
     "license": "AGPL-3.0-or-later",
     "require": {
         "php": "^8.3",
+        "ext-openssl": "*",
+        "ext-soap": "*",
         "greenter/data": "^5.0",
         "greenter/greenter": "^5.0",
         "greenter/ws": "^5.0",

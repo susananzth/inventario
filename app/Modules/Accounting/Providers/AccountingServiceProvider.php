@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Accounting\Providers;
 
 use App\Modules\Accounting\Application\Listeners\GenerateEntryFromAccountPaymentListener;
+use App\Modules\Accounting\Application\Listeners\GenerateEntryFromDebitNoteListener;
 use App\Modules\Accounting\Application\Listeners\GenerateEntryFromInventoryAdjustmentListener;
 use App\Modules\Accounting\Application\Listeners\GenerateEntryFromSaleListener;
 use App\Modules\Accounting\Application\Listeners\GenerateEntryFromSaleReturnListener;
@@ -13,6 +14,7 @@ use App\Modules\Inventory\Domain\Events\InventoryMovementRegistered;
 use App\Modules\Sales\Domain\Events\AccountPaymentRegistered;
 use App\Modules\Sales\Domain\Events\SaleCreated;
 use App\Modules\Sales\Domain\Events\SaleReturned;
+use App\Shared\Domain\Events\DebitNoteRecorded;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
@@ -36,6 +38,11 @@ final class AccountingServiceProvider extends ServiceProvider
         Event::listen(
             InventoryMovementRegistered::class,
             GenerateEntryFromInventoryAdjustmentListener::class,
+        );
+
+        Event::listen(
+            DebitNoteRecorded::class,
+            GenerateEntryFromDebitNoteListener::class,
         );
 
         Event::listen(

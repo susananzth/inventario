@@ -11,7 +11,10 @@ use App\Modules\Company\Application\Actions\UpdateCompanyAction;
 use App\Modules\Company\Application\DTOs\CompanyData;
 use App\Modules\Company\Domain\Models\Branch;
 use App\Modules\Company\Domain\Models\Company;
-use App\Modules\Fiscal\Application\Jobs\EmitFiscalDocumentJob;
+use App\Modules\Fiscal\Application\Jobs\SendFiscalDocumentJob;
+use App\Modules\Fiscal\Domain\Enums\FiscalStatus;
+use App\Modules\Fiscal\Domain\Models\FiscalDocument;
+use App\Modules\Fiscal\Domain\Models\FiscalSetting;
 use App\Modules\Identity\Application\Actions\RegisterBusinessAction;
 use App\Modules\Identity\Application\DTOs\RegisterBusinessData;
 use App\Modules\Identity\Application\PermissionResolver;
@@ -147,26 +150,36 @@ test('los catálogos compartidos no se editan desde una empresa', function () {
         ->assertForbidden();
 });
 
-test('el job fiscal corre con la empresa de la venta aunque el worker no tenga usuario', function () {
-    $sale = $this->tenant->runAs($this->ownerB->company_id, function () {
+test('el job fiscal corre con la empresa del comprobante aunque el worker no tenga usuario', function () {
+    Company::whereKey($this->ownerB->company_id)->update(['fiscal_number' => '20000000001']);
+
+    $document = $this->tenant->runAs($this->ownerB->company_id, function () {
+        FiscalSetting::create(['enabled' => true, 'legal_name' => 'FERRETERIA B SAC']);
         $register = CashRegister::create(['branch_id' => $this->ownerB->branches()->value('branches.id'), 'name' => 'Caja 1']);
         $session = CashRegisterSession::create(['cash_register_id' => $register->id, 'user_id' => $this->ownerB->id]);
-
-        return Sale::create([
+        $sale = Sale::create([
             'branch_id' => $register->branch_id,
             'cash_register_session_id' => $session->id,
             'user_id' => $this->ownerB->id,
+            'total' => Money::of(1180, 'PEN'),
+            'receipt_type' => 'boleta',
+        ]);
+
+        return FiscalDocument::create([
+            'sale_id' => $sale->id, 'document_type' => '03', 'series' => 'B001', 'number' => 1,
+            'issued_at' => now(), 'currency' => 'PEN', 'total_amount' => 1180,
+            'customer_doc_type' => '-', 'customer_doc_number' => '-', 'customer_name' => 'CLIENTES VARIOS',
         ]);
     });
 
-    // Se despacha desde una petición de otra empresa (o sin empresa): igual toma la de la venta.
+    // Se despacha desde una petición de otra empresa (o sin empresa): igual toma la del comprobante.
     $this->actingAs($this->ownerA);
-    $job = new EmitFiscalDocumentJob($sale->id);
+    $job = new SendFiscalDocumentJob($document->id, $document->company_id);
     $this->tenant->forget();
     app()->call($job->handle(...));
 
-    expect($job->companyId)->toBe($this->ownerB->company_id)
-        ->and(Sale::withoutGlobalScopes()->find($sale->id)->fiscal_status)->toBe('emitido');
+    expect(FiscalDocument::withoutGlobalScopes()->find($document->id)->status)->toBe(FiscalStatus::Accepted)
+        ->and(Sale::withoutGlobalScopes()->find($document->sale_id)->fiscal_status)->toBe('accepted');
 });
 
 test('el registro de negocios solo existe si está abierto', function () {

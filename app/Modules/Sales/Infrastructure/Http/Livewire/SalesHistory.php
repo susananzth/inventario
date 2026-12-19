@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Infrastructure\Http\Livewire;
 
-use App\Modules\Fiscal\Application\Jobs\EmitFiscalDocumentJob;
 use App\Modules\Sales\Application\Actions\ProcessSaleReturnAction;
 use App\Modules\Sales\Application\DTOs\SaleReturnData;
 use App\Modules\Sales\Application\DTOs\SaleReturnItemData;
 use App\Modules\Sales\Domain\Models\Sale;
+use App\Shared\Application\Contracts\FiscalDocumentIssuer;
 use App\Shared\Infrastructure\Support\HasDatatable;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -87,13 +87,17 @@ final class SalesHistory extends Component
         }
     }
 
-    public function retryFiscalEmission(int $saleId): void
+    public function retryFiscalEmission(int $saleId, FiscalDocumentIssuer $issuer): void
     {
+        if (! auth()->user()?->hasPermissionTo('sales.history.view')) {
+            abort(403);
+        }
+
         $sale = Sale::findOrFail($saleId);
-        if ($sale->fiscal_status === 'error_emision') {
-            $sale->update(['fiscal_status' => 'pendiente_emision']);
-            dispatch(new EmitFiscalDocumentJob($sale->id));
-            session()->flash('success', 'Reintento de emisión fiscal encolado exitosamente.');
+
+        if (in_array($sale->fiscal_status, ['failed', 'rejected', 'voided'], true)) {
+            $issuer->retryForSale($sale->id);
+            session()->flash('success', 'Comprobante enviado de nuevo a SUNAT.');
         }
     }
 

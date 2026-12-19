@@ -19,5 +19,6 @@ final readonly class CompanySettings
         public bool $pricesIncludeTax = true,
         public bool $allowNegativeStock = true,
         public string $receiptMode = self::RECEIPT_ON_REQUEST,
+        public ?string $fiscalNumber = null,
     ) {}
 }
