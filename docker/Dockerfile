@@ -41,7 +41,7 @@ RUN composer install \
 # --------------------------------------
 # Etapa 2: Construcción del Frontend (Node)
 # --------------------------------------
-FROM node:25-alpine AS frontend_build
+FROM node:26-alpine AS frontend_build
 
 WORKDIR /app
 
